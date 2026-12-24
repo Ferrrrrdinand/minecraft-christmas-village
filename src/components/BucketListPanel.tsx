@@ -339,7 +339,7 @@ export function BucketListPanel({
                       }}
                       className="mc-btn mc-btn-green mc-btn-xs"
                     >
-                      {quest.claimed || allDone ? '🎮 Main Lagi' : '🎮 Mainkan Misi'}
+                      {quest.claimed || allDone ? '❓ Jawab Lagi' : '❓ Jawab Misi'}
                     </button>
 
                     {quest.claimed ? (
