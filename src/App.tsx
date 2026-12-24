@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BucketListPanel } from './components/BucketListPanel';
+import { BucketListPanel, getPlayerRank } from './components/BucketListPanel';
 import { HeroScene } from './components/HeroScene';
 import { HotbarNav } from './components/HotbarNav';
 import { MemoriesPanel } from './components/MemoriesPanel';
@@ -15,7 +15,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('memories');
   const [memories, setMemories] = useLocalStorage<MemoryItem[]>('mc_christmas_memories_v2', DEFAULT_MEMORIES);
   const [quotes, setQuotes] = useLocalStorage<QuoteItem[]>('mc_christmas_quotes_v2', DEFAULT_QUOTES);
-  const [bucketItems, setBucketItems] = useLocalStorage<BucketItem[]>('mc_christmas_bucket_v2', DEFAULT_BUCKET_LIST);
+  const [bucketItems, setBucketItems] = useLocalStorage<BucketItem[]>('mc_christmas_bucket_v3', DEFAULT_BUCKET_LIST);
 
   const [toast, setToast] = useState<AdvancementState>({
     visible: false,
@@ -51,8 +51,10 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleSelectTab]);
 
-  const doneCount = bucketItems.filter((b) => b.done).length;
-  const xpPct = bucketItems.length > 0 ? Math.round((doneCount / bucketItems.length) * 100) : 0;
+  const totalXp = bucketItems.reduce((sum, q) => (q.claimed ? sum + q.xp : sum), 0);
+  const level = Math.floor(totalXp / 100) + 1;
+  const levelProgressPct = totalXp % 100;
+  const playerRank = getPlayerRank(totalXp);
 
   return (
     <>
@@ -62,11 +64,11 @@ export function App() {
       <div
         role="status"
         aria-live="polite"
-        className={`fixed top-[18px] z-[120] flex min-w-[300px] max-w-[360px] items-center gap-3.5 border-4 border-[#555555] bg-[#212121] px-4 py-3 shadow-[inset_0_0_0_3px_#111111,0_8px_0_rgba(0,0,0,0.5)] transition-all duration-300 ${
+        className={`fixed top-[18px] z-[120] flex min-w-[300px] max-w-[360px] items-center gap-3.5 rounded-lg border-[3px] border-[#555555] bg-[#212121]/95 px-4 py-3 shadow-[inset_0_0_0_2px_#111111,0_10px_24px_rgba(0,0,0,0.55)] backdrop-blur-sm transition-all duration-300 ${
           toast.visible ? 'right-[18px]' : '-right-[420px]'
         }`}
       >
-        <div className="grid h-[42px] w-[42px] shrink-0 place-items-center border-[3px] border-[#7a7a7a] bg-[#3a3a3a] text-[22px] text-[#ffff55]">
+        <div className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-md border-[2px] border-[#7a7a7a] bg-[#3a3a3a] text-[22px] text-[#ffff55]">
           {toast.icon}
         </div>
         <div>
@@ -104,9 +106,25 @@ export function App() {
           {activeTab === 'bucketlist' && (
             <BucketListPanel
               items={bucketItems}
-              onAdd={(item) => setBucketItems((prev) => [...prev, item])}
-              onToggle={(id) =>
-                setBucketItems((prev) => prev.map((b) => (b.id === id ? { ...b, done: !b.done } : b)))
+              onAdd={(item) => setBucketItems((prev) => [item, ...prev])}
+              onToggleObjective={(questId, objectiveId) =>
+                setBucketItems((prev) =>
+                  prev.map((q) =>
+                    q.id === questId
+                      ? {
+                          ...q,
+                          objectives: q.objectives.map((o) =>
+                            o.id === objectiveId ? { ...o, done: !o.done } : o
+                          ),
+                        }
+                      : q
+                  )
+                )
+              }
+              onClaimReward={(questId) =>
+                setBucketItems((prev) =>
+                  prev.map((q) => (q.id === questId ? { ...q, claimed: true } : q))
+                )
               }
               onDelete={(id) => setBucketItems((prev) => prev.filter((b) => b.id !== id))}
               onNotify={showAdvancement}
@@ -116,22 +134,24 @@ export function App() {
       </main>
 
       {/* Bottom XP HUD Footer */}
-      <footer className="fixed inset-x-0 bottom-0 z-[45] border-t-4 border-[#3e475c] bg-[#0c1018]/95 px-4 pb-2 pt-2.5 text-center">
-        <div className="mx-auto mb-1 flex max-w-[720px] flex-wrap items-center justify-center gap-2.5 md:flex-nowrap md:gap-3">
+      <footer className="fixed inset-x-0 bottom-0 z-[45] border-t-[3px] border-[#3e475c] bg-[#0c1018]/95 px-4 pb-2 pt-2.5 text-center backdrop-blur-sm">
+        <div className="mx-auto mb-1 flex max-w-[760px] flex-wrap items-center justify-center gap-2.5 md:flex-nowrap md:gap-3">
           <div className="hidden shrink-0 text-sm tracking-[2px] md:block" aria-label="Christmas Spirit">
             ❤️❤️❤️❤️❤️
           </div>
-          <div className="font-pixel shrink-0 text-[11px] text-[#80ff20]">Lv. {doneCount}</div>
-          <div className="h-3.5 min-w-[160px] flex-1 overflow-hidden border-2 border-[#3d3d3d] bg-[#111111]">
+          <div className="font-pixel shrink-0 text-[11px] text-[#80ff20]">Lv. {level}</div>
+          <div className="h-3.5 min-w-[160px] flex-1 overflow-hidden rounded-full border-2 border-[#3d3d3d] bg-[#111111]">
             <div
-              className="h-full transition-all duration-300"
+              className="h-full rounded-full transition-all duration-300"
               style={{
-                width: `${xpPct}%`,
+                width: `${levelProgressPct}%`,
                 background: 'linear-gradient(180deg, #aaff55 0%, #80ff20 60%, #44aa11 100%)',
               }}
             />
           </div>
-          <div className="shrink-0 text-[17px] text-[#cbd8ee]">{xpPct}% Christmas Quests Complete</div>
+          <div className="shrink-0 text-[17px] text-[#cbd8ee]">
+            {totalXp} XP • {playerRank}
+          </div>
         </div>
         <p className="text-[16px] text-[#8294b3]">Minecraft Christmas Edition • React + TypeScript + Tailwind</p>
       </footer>

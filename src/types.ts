@@ -14,11 +14,23 @@ export interface QuoteItem {
   author: string;
 }
 
+export type QuestDifficulty = 'Easy' | 'Medium' | 'Hard' | 'Epic';
+
+export interface QuestObjective {
+  id: string;
+  label: string;
+  done: boolean;
+}
+
 export interface BucketItem {
   id: string;
-  text: string;
+  title: string;
+  briefing: string;
   cat: string;
-  done: boolean;
+  difficulty: QuestDifficulty;
+  xp: number;
+  objectives: QuestObjective[];
+  claimed: boolean;
 }
 
 export interface TrackStep {
