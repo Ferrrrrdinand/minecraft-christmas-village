@@ -12,11 +12,31 @@ import { useLocalStorage } from './hooks/useLocalStorage';
 import type { AdvancementState, BucketItem, MemoryItem, QuoteItem, TabId } from './types';
 import { playMcClick } from './utils/audio';
 
+const MAX_HEARTS = 5;
+const HEART_REGEN_MS = 60 * 60 * 1000; // 1 jam per 1 hati
+
+interface HeartsState {
+  hearts: number;
+  nextRegenAt: number | null;
+}
+
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('memories');
   const [memories, setMemories] = useLocalStorage<MemoryItem[]>('mc_christmas_memories_v3', DEFAULT_MEMORIES);
   const [quotes, setQuotes] = useLocalStorage<QuoteItem[]>('mc_christmas_quotes_v2', DEFAULT_QUOTES);
   const [bucketItems, setBucketItems] = useLocalStorage<BucketItem[]>('mc_christmas_bucket_v6', DEFAULT_BUCKET_LIST);
+  const [heartsState, setHeartsState] = useLocalStorage<HeartsState>('mc_christmas_hearts_v1', {
+    hearts: MAX_HEARTS,
+    nextRegenAt: null,
+  });
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [toast, setToast] = useState<AdvancementState>({
     visible: false,
@@ -33,6 +53,47 @@ export function App() {
       setToast((prev) => ({ ...prev, visible: false }));
     }, 3400);
   }, []);
+
+  // Heart regeneration tick (1 heart per 1 hour)
+  useEffect(() => {
+    const syncHearts = () => {
+      const current = Date.now();
+      setNowMs(current);
+      setHeartsState((prev) => {
+        if (prev.hearts >= MAX_HEARTS) {
+          return prev.nextRegenAt !== null ? { hearts: MAX_HEARTS, nextRegenAt: null } : prev;
+        }
+        if (prev.nextRegenAt === null) {
+          return { ...prev, nextRegenAt: current + HEART_REGEN_MS };
+        }
+        if (current < prev.nextRegenAt) return prev;
+
+        const gained = 1 + Math.floor((current - prev.nextRegenAt) / HEART_REGEN_MS);
+        const nextHearts = Math.min(MAX_HEARTS, prev.hearts + gained);
+        const nextRegenAt =
+          nextHearts >= MAX_HEARTS ? null : prev.nextRegenAt + gained * HEART_REGEN_MS;
+        return { hearts: nextHearts, nextRegenAt };
+      });
+    };
+
+    syncHearts();
+    const interval = window.setInterval(syncHearts, 1000);
+    return () => window.clearInterval(interval);
+  }, [setHeartsState]);
+
+  const handleWrongAnswer = useCallback(() => {
+    setHeartsState((prev) => {
+      if (prev.hearts <= 0) return prev;
+      const nextHearts = prev.hearts - 1;
+      const nextRegenAt = prev.nextRegenAt ?? Date.now() + HEART_REGEN_MS;
+      return { hearts: nextHearts, nextRegenAt };
+    });
+  }, [setHeartsState]);
+
+  const regenText =
+    heartsState.hearts < MAX_HEARTS && heartsState.nextRegenAt !== null
+      ? formatCountdown(heartsState.nextRegenAt - nowMs)
+      : null;
 
   const handleSelectTab = useCallback((tab: TabId) => {
     playMcClick();
@@ -105,6 +166,10 @@ export function App() {
           {activeTab === 'bucketlist' && (
             <BucketListPanel
               items={bucketItems}
+              hearts={heartsState.hearts}
+              maxHearts={MAX_HEARTS}
+              regenCountdown={regenText}
+              onWrongAnswer={handleWrongAnswer}
               onAdd={(item) => setBucketItems((prev) => [item, ...prev])}
               onCompleteAndClaim={(questId) =>
                 setBucketItems((prev) =>
@@ -135,16 +200,21 @@ export function App() {
         <FernovaLogo compact />
       </div>
 
-      {/* Bottom XP HUD Footer */}
+      {/* Bottom XP & Hearts HUD Footer */}
       <footer className="fixed inset-x-0 bottom-0 z-[45] border-t-[3px] border-[#3e475c] bg-[#0c1018]/95 px-4 pb-2 pt-2.5 text-center backdrop-blur-sm">
-        <div className="mx-auto mb-1 flex max-w-[760px] flex-wrap items-center justify-center gap-2.5 md:flex-nowrap md:gap-3">
-          <div className="hidden shrink-0 text-sm tracking-[2px] md:block" aria-label="Christmas Spirit">
-            ❤️❤️❤️❤️❤️
+        <div className="mx-auto mb-1 flex max-w-[820px] flex-wrap items-center justify-center gap-2.5 md:flex-nowrap md:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 text-sm tracking-[1px]" aria-label={`Hati: ${heartsState.hearts} dari ${MAX_HEARTS}`}>
+            <span>
+              {Array.from({ length: MAX_HEARTS })
+                .map((_, idx) => (idx < heartsState.hearts ? '❤️' : '🖤'))
+                .join('')}
+            </span>
+            {regenText && <span className="text-[15px] text-[#ffb3b3]">+1 ({regenText})</span>}
           </div>
           <div className="font-pixel shrink-0 text-[11px] text-[#80ff20]">
             Lv. {level}/{MAX_LEVEL} {isMax ? 'MAX' : ''}
           </div>
-          <div className="h-3.5 min-w-[160px] flex-1 overflow-hidden rounded-full border-2 border-[#3d3d3d] bg-[#111111]">
+          <div className="h-3.5 min-w-[140px] flex-1 overflow-hidden rounded-full border-2 border-[#3d3d3d] bg-[#111111]">
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{

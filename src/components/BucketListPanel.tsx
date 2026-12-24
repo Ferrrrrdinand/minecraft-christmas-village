@@ -6,6 +6,10 @@ import { QuestMiniGameModal } from './QuestMiniGameModal';
 
 interface BucketListPanelProps {
   items: BucketItem[];
+  hearts: number;
+  maxHearts: number;
+  regenCountdown: string | null;
+  onWrongAnswer: () => void;
   onAdd: (item: BucketItem) => void;
   onCompleteAndClaim: (questId: string) => void;
   onResetAll: () => void;
@@ -53,6 +57,10 @@ const SOCIAL_REWARD_QUOTES = [
 
 export function BucketListPanel({
   items,
+  hearts,
+  maxHearts,
+  regenCountdown,
+  onWrongAnswer,
   onAdd,
   onCompleteAndClaim,
   onResetAll,
@@ -175,6 +183,11 @@ export function BucketListPanel({
             Level: <strong className="text-[#80ff20]">Lv. {level}/{MAX_LEVEL} {isMax ? '(MAX)' : ''}</strong> •{' '}
             <strong className="text-[#66e6ff]">{rank}</strong> •{' '}
             <strong className="text-[#ffd24d]">{totalXp} XP</strong>
+          </p>
+          <p className="mt-1 text-[18px] text-[#ffb3b3]">
+            Nyawa: {Array.from({ length: maxHearts }).map((_, i) => (i < hearts ? '❤️' : '🖤')).join('')}{' '}
+            ({hearts}/{maxHearts})
+            {regenCountdown ? ` • +1 ❤️ dalam ${regenCountdown} (1 hati/jam)` : ' • Penuh!'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -502,6 +515,10 @@ export function BucketListPanel({
       {activeQuest && (
         <QuestMiniGameModal
           quest={activeQuest}
+          hearts={hearts}
+          maxHearts={maxHearts}
+          regenCountdown={regenCountdown}
+          onWrongAnswer={onWrongAnswer}
           onCompleteAndClaim={handleCompleteAndClaim}
           onClose={() => setActiveQuest(null)}
         />
