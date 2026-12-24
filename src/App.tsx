@@ -121,6 +121,15 @@ export function App() {
                   )
                 )
               }
+              onCompleteAllObjectives={(questId) =>
+                setBucketItems((prev) =>
+                  prev.map((q) =>
+                    q.id === questId
+                      ? { ...q, objectives: q.objectives.map((o) => ({ ...o, done: true })) }
+                      : q
+                  )
+                )
+              }
               onClaimReward={(questId) =>
                 setBucketItems((prev) =>
                   prev.map((q) => (q.id === questId ? { ...q, claimed: true } : q))

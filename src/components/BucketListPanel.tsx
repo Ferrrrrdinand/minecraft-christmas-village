@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import type { BucketItem, QuestDifficulty } from '../types';
 import { playMcClick, playXpChime } from '../utils/audio';
+import { QuestMiniGameModal } from './QuestMiniGameModal';
 
 interface BucketListPanelProps {
   items: BucketItem[];
   onAdd: (item: BucketItem) => void;
   onToggleObjective: (questId: string, objectiveId: string) => void;
+  onCompleteAllObjectives: (questId: string) => void;
   onClaimReward: (questId: string) => void;
   onDelete: (id: string) => void;
   onNotify: (title: string, desc: string, icon: string) => void;
 }
+
+const MINI_GAME_IDS = new Set(['q-cocoa', 'q-gingerbread', 'q-tree']);
 
 const CATEGORIES = ['❄️ Cozy', '🎁 Gift', '🍪 Food', '🎮 Fun', '📸 Memories'];
 const DIFFICULTIES: QuestDifficulty[] = ['Easy', 'Medium', 'Hard', 'Epic'];
@@ -39,10 +43,12 @@ export function BucketListPanel({
   items,
   onAdd,
   onToggleObjective,
+  onCompleteAllObjectives,
   onClaimReward,
   onDelete,
   onNotify,
 }: BucketListPanelProps) {
+  const [activeMiniGame, setActiveMiniGame] = useState<{ id: string; title: string } | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState('');
   const [briefing, setBriefing] = useState('');
@@ -318,16 +324,29 @@ export function BucketListPanel({
                 </div>
 
                 {/* Card Footer Actions */}
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  {quest.claimed ? (
-                    <span className="font-pixel text-[10px] text-[#80ff20]">🏆 Misi Selesai &amp; Diklaim</span>
-                  ) : allDone ? (
-                    <button type="button" onClick={() => handleClaim(quest)} className="mc-btn mc-btn-gold mc-btn-xs">
-                      🎁 Klaim +{quest.xp} XP
-                    </button>
-                  ) : (
-                    <span className="text-[17px] text-[#95a8c7]">Selesaikan objektif di atas</span>
-                  )}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {quest.claimed ? (
+                      <span className="font-pixel text-[10px] text-[#80ff20]">🏆 Misi Selesai &amp; Diklaim</span>
+                    ) : allDone ? (
+                      <button type="button" onClick={() => handleClaim(quest)} className="mc-btn mc-btn-gold mc-btn-xs">
+                        🎁 Klaim +{quest.xp} XP
+                      </button>
+                    ) : MINI_GAME_IDS.has(quest.id) ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playMcClick();
+                          setActiveMiniGame({ id: quest.id, title: quest.title });
+                        }}
+                        className="mc-btn mc-btn-green mc-btn-xs"
+                      >
+                        🎮 Mainkan Misi
+                      </button>
+                    ) : (
+                      <span className="text-[17px] text-[#95a8c7]">Selesaikan objektif di atas</span>
+                    )}
+                  </div>
 
                   <button
                     type="button"
@@ -345,6 +364,18 @@ export function BucketListPanel({
             );
           })}
         </div>
+      )}
+
+      {activeMiniGame && (
+        <QuestMiniGameModal
+          questId={activeMiniGame.id}
+          questTitle={activeMiniGame.title}
+          onComplete={(id) => {
+            onCompleteAllObjectives(id);
+            onNotify('Objektif Selesai!', 'Klik Klaim XP untuk mengambil hadiahmu!', '🎁');
+          }}
+          onClose={() => setActiveMiniGame(null)}
+        />
       )}
     </section>
   );
