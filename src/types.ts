@@ -16,6 +16,7 @@ export interface QuoteItem {
 }
 
 export type QuestDifficulty = 'Easy' | 'Medium' | 'Hard' | 'Epic';
+export type QuestionMode = 'choice' | 'text';
 
 export interface QuestObjective {
   id: string;
@@ -30,6 +31,13 @@ export interface BucketItem {
   cat: string;
   difficulty: QuestDifficulty;
   xp: number;
+  mode: QuestionMode;
+  question: string;
+  options?: string[];
+  correctIdx?: number;
+  acceptedAnswers?: string[];
+  hint?: string;
+  funFact: string;
   objectives: QuestObjective[];
   claimed: boolean;
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BucketListPanel, getPlayerRank } from './components/BucketListPanel';
+import { BucketListPanel, getLevelInfo, MAX_LEVEL } from './components/BucketListPanel';
 import { FernovaLogo } from './components/FernovaLogo';
 import { HeroScene } from './components/HeroScene';
 import { HotbarNav } from './components/HotbarNav';
@@ -16,7 +16,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('memories');
   const [memories, setMemories] = useLocalStorage<MemoryItem[]>('mc_christmas_memories_v3', DEFAULT_MEMORIES);
   const [quotes, setQuotes] = useLocalStorage<QuoteItem[]>('mc_christmas_quotes_v2', DEFAULT_QUOTES);
-  const [bucketItems, setBucketItems] = useLocalStorage<BucketItem[]>('mc_christmas_bucket_v5', DEFAULT_BUCKET_LIST);
+  const [bucketItems, setBucketItems] = useLocalStorage<BucketItem[]>('mc_christmas_bucket_v6', DEFAULT_BUCKET_LIST);
 
   const [toast, setToast] = useState<AdvancementState>({
     visible: false,
@@ -31,7 +31,7 @@ export function App() {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));
-    }, 3200);
+    }, 3400);
   }, []);
 
   const handleSelectTab = useCallback((tab: TabId) => {
@@ -53,9 +53,7 @@ export function App() {
   }, [handleSelectTab]);
 
   const totalXp = bucketItems.reduce((sum, q) => (q.claimed ? sum + q.xp : sum), 0);
-  const level = Math.floor(totalXp / 100) + 1;
-  const levelProgressPct = totalXp % 100;
-  const playerRank = getPlayerRank(totalXp);
+  const { level, isMax, pct, rank } = getLevelInfo(totalXp);
 
   return (
     <>
@@ -108,18 +106,17 @@ export function App() {
             <BucketListPanel
               items={bucketItems}
               onAdd={(item) => setBucketItems((prev) => [item, ...prev])}
-              onCompleteAllObjectives={(questId) =>
+              onCompleteAndClaim={(questId) =>
                 setBucketItems((prev) =>
                   prev.map((q) =>
                     q.id === questId
-                      ? { ...q, objectives: q.objectives.map((o) => ({ ...o, done: true })) }
+                      ? {
+                          ...q,
+                          objectives: q.objectives.map((o) => ({ ...o, done: true })),
+                          claimed: true,
+                        }
                       : q
                   )
-                )
-              }
-              onClaimReward={(questId) =>
-                setBucketItems((prev) =>
-                  prev.map((q) => (q.id === questId ? { ...q, claimed: true } : q))
                 )
               }
               onResetAll={() => setBucketItems(DEFAULT_BUCKET_LIST)}
@@ -144,18 +141,22 @@ export function App() {
           <div className="hidden shrink-0 text-sm tracking-[2px] md:block" aria-label="Christmas Spirit">
             ❤️❤️❤️❤️❤️
           </div>
-          <div className="font-pixel shrink-0 text-[11px] text-[#80ff20]">Lv. {level}</div>
+          <div className="font-pixel shrink-0 text-[11px] text-[#80ff20]">
+            Lv. {level}/{MAX_LEVEL} {isMax ? 'MAX' : ''}
+          </div>
           <div className="h-3.5 min-w-[160px] flex-1 overflow-hidden rounded-full border-2 border-[#3d3d3d] bg-[#111111]">
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{
-                width: `${levelProgressPct}%`,
-                background: 'linear-gradient(180deg, #aaff55 0%, #80ff20 60%, #44aa11 100%)',
+                width: `${pct}%`,
+                background: isMax
+                  ? 'linear-gradient(90deg, #3B82F6 0%, #FF8A3D 100%)'
+                  : 'linear-gradient(180deg, #aaff55 0%, #80ff20 60%, #44aa11 100%)',
               }}
             />
           </div>
           <div className="shrink-0 text-[17px] text-[#cbd8ee]">
-            {totalXp} XP • {playerRank}
+            {totalXp} XP • {rank}
           </div>
         </div>
         <p className="text-[16px] text-[#8294b3]">

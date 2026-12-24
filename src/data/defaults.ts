@@ -1,4 +1,5 @@
 import type { BucketItem, MemoryItem, QuoteItem, TrackItem } from '../types';
+import { CHRISTMAS_50_QUESTIONS } from './questions';
 
 export const DEFAULT_MEMORIES: MemoryItem[] = [
   {
@@ -105,7 +106,7 @@ export const DEFAULT_QUOTES: QuoteItem[] = [
   },
 ];
 
-export const DEFAULT_BUCKET_LIST: BucketItem[] = [];
+export const DEFAULT_BUCKET_LIST: BucketItem[] = CHRISTMAS_50_QUESTIONS;
 
 export const CHRISTMAS_TRACKS: TrackItem[] = [
   {
