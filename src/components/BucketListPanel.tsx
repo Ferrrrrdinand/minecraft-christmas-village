@@ -9,6 +9,7 @@ interface BucketListPanelProps {
   onToggleObjective: (questId: string, objectiveId: string) => void;
   onCompleteAllObjectives: (questId: string) => void;
   onClaimReward: (questId: string) => void;
+  onResetAll: () => void;
   onDelete: (id: string) => void;
   onNotify: (title: string, desc: string, icon: string) => void;
 }
@@ -43,6 +44,7 @@ export function BucketListPanel({
   onToggleObjective,
   onCompleteAllObjectives,
   onClaimReward,
+  onResetAll,
   onDelete,
   onNotify,
 }: BucketListPanelProps) {
@@ -121,16 +123,30 @@ export function BucketListPanel({
             <strong className="text-[#80ff20]">{totalXp} XP</strong>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            playMcClick();
-            setShowAddForm((prev) => !prev);
-          }}
-          className="mc-btn mc-btn-green"
-        >
-          {showAddForm ? '✕ Tutup Form' : '+ Buat Misi Baru'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              playMcClick();
+              onResetAll();
+              onNotify('Misi Direset!', 'Semua 16 misi siap dimainkan ulang.', '🔄');
+            }}
+            className="mc-btn"
+            title="Reset semua progres misi"
+          >
+            🔄 Reset Misi
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playMcClick();
+              setShowAddForm((prev) => !prev);
+            }}
+            className="mc-btn mc-btn-green"
+          >
+            {showAddForm ? '✕ Tutup Form' : '+ Buat Misi Baru'}
+          </button>
+        </div>
       </div>
 
       {/* Collapsible Create Mission Form */}
@@ -324,23 +340,25 @@ export function BucketListPanel({
                 {/* Card Footer Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playMcClick();
+                        setActiveMiniGame(quest);
+                      }}
+                      className="mc-btn mc-btn-green mc-btn-xs"
+                    >
+                      {quest.claimed || allDone ? '🎮 Main Lagi' : '🎮 Mainkan Misi'}
+                    </button>
+
                     {quest.claimed ? (
-                      <span className="font-pixel text-[10px] text-[#80ff20]">🏆 Misi Selesai &amp; Diklaim</span>
-                    ) : allDone ? (
-                      <button type="button" onClick={() => handleClaim(quest)} className="mc-btn mc-btn-gold mc-btn-xs">
-                        🎁 Klaim +{quest.xp} XP
-                      </button>
+                      <span className="font-pixel text-[10px] text-[#80ff20]">🏆 Diklaim</span>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playMcClick();
-                          setActiveMiniGame(quest);
-                        }}
-                        className="mc-btn mc-btn-green mc-btn-xs"
-                      >
-                        🎮 Mainkan Misi
-                      </button>
+                      allDone && (
+                        <button type="button" onClick={() => handleClaim(quest)} className="mc-btn mc-btn-gold mc-btn-xs">
+                          🎁 Klaim +{quest.xp} XP
+                        </button>
+                      )
                     )}
                   </div>
 

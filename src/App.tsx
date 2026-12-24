@@ -135,6 +135,7 @@ export function App() {
                   prev.map((q) => (q.id === questId ? { ...q, claimed: true } : q))
                 )
               }
+              onResetAll={() => setBucketItems(DEFAULT_BUCKET_LIST)}
               onDelete={(id) => setBucketItems((prev) => prev.filter((b) => b.id !== id))}
               onNotify={showAdvancement}
             />
