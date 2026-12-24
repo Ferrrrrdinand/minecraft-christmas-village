@@ -13,8 +13,6 @@ interface BucketListPanelProps {
   onNotify: (title: string, desc: string, icon: string) => void;
 }
 
-const MINI_GAME_IDS = new Set(['q-cocoa', 'q-gingerbread', 'q-tree']);
-
 const CATEGORIES = ['❄️ Cozy', '🎁 Gift', '🍪 Food', '🎮 Fun', '📸 Memories'];
 const DIFFICULTIES: QuestDifficulty[] = ['Easy', 'Medium', 'Hard', 'Epic'];
 
@@ -48,7 +46,7 @@ export function BucketListPanel({
   onDelete,
   onNotify,
 }: BucketListPanelProps) {
-  const [activeMiniGame, setActiveMiniGame] = useState<{ id: string; title: string } | null>(null);
+  const [activeMiniGame, setActiveMiniGame] = useState<BucketItem | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [title, setTitle] = useState('');
   const [briefing, setBriefing] = useState('');
@@ -332,19 +330,17 @@ export function BucketListPanel({
                       <button type="button" onClick={() => handleClaim(quest)} className="mc-btn mc-btn-gold mc-btn-xs">
                         🎁 Klaim +{quest.xp} XP
                       </button>
-                    ) : MINI_GAME_IDS.has(quest.id) ? (
+                    ) : (
                       <button
                         type="button"
                         onClick={() => {
                           playMcClick();
-                          setActiveMiniGame({ id: quest.id, title: quest.title });
+                          setActiveMiniGame(quest);
                         }}
                         className="mc-btn mc-btn-green mc-btn-xs"
                       >
                         🎮 Mainkan Misi
                       </button>
-                    ) : (
-                      <span className="text-[17px] text-[#95a8c7]">Selesaikan objektif di atas</span>
                     )}
                   </div>
 
@@ -368,8 +364,7 @@ export function BucketListPanel({
 
       {activeMiniGame && (
         <QuestMiniGameModal
-          questId={activeMiniGame.id}
-          questTitle={activeMiniGame.title}
+          quest={activeMiniGame}
           onComplete={(id) => {
             onCompleteAllObjectives(id);
             onNotify('Objektif Selesai!', 'Klik Klaim XP untuk mengambil hadiahmu!', '🎁');
