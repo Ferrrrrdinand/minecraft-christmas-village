@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     font-family: 'VT323', monospace;
     font-size: 20px;
@@ -9,7 +15,6 @@
     min-height: 100vh;
     overflow-x: hidden;
     padding-bottom: 112px;
-    image-rendering: pixelated;
   }
 }
 
@@ -21,48 +26,48 @@
   font-family: 'Press Start 2P', monospace;
   font-size: 11px;
   color: #ffffff;
-  text-shadow: 2px 2px 0 #222222;
-  background: #7d7d7d;
-  border-top: 3px solid #b8b8b8;
-  border-left: 3px solid #b8b8b8;
-  border-right: 3px solid #3f3f3f;
-  border-bottom: 4px solid #3f3f3f;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(180deg, #8a8a8a 0%, #6f6f6f 100%);
+  border: 2px solid #494949;
+  border-top-color: #bebebe;
+  border-left-color: #bebebe;
+  border-radius: 6px;
   padding: 10px 15px;
   cursor: pointer;
-  transition: filter 0.1s ease, transform 0.08s ease;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  transition: filter 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 
 .mc-btn:hover {
-  filter: brightness(1.12);
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
 }
 
 .mc-btn:active {
-  transform: translateY(2px);
-  border-bottom-width: 2px;
+  transform: translateY(1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 .mc-btn-green {
-  background: #55aa35;
-  border-top-color: #82d95f;
-  border-left-color: #82d95f;
-  border-right-color: #377720;
-  border-bottom-color: #377720;
+  background: linear-gradient(180deg, #62bd3f 0%, #48942b 100%);
+  border-color: #31691b;
+  border-top-color: #8ee06b;
+  border-left-color: #8ee06b;
 }
 
 .mc-btn-red {
-  background: #c9342c;
-  border-top-color: #f06058;
-  border-left-color: #f06058;
-  border-right-color: #8c1e18;
-  border-bottom-color: #8c1e18;
+  background: linear-gradient(180deg, #dc453d 0%, #b3261e 100%);
+  border-color: #7a1712;
+  border-top-color: #f3736c;
+  border-left-color: #f3736c;
 }
 
 .mc-btn-gold {
-  background: #c98612;
-  border-top-color: #ffd159;
-  border-left-color: #ffd159;
-  border-right-color: #7d4e00;
-  border-bottom-color: #7d4e00;
+  background: linear-gradient(180deg, #e0991b 0%, #b37308 100%);
+  border-color: #734700;
+  border-top-color: #ffd569;
+  border-left-color: #ffd569;
 }
 
 .mc-btn-xs {
@@ -71,18 +76,18 @@
 }
 
 @keyframes blinkBulb {
-  0%, 45% { opacity: 1; filter: brightness(1.15); }
-  55%, 100% { opacity: 0.45; filter: brightness(0.7); }
+  0%, 100% { opacity: 1; filter: brightness(1.18); }
+  50% { opacity: 0.52; filter: brightness(0.75); }
 }
 
 @keyframes splashPulse {
-  0%, 100% { transform: rotate(-12deg) scale(1); }
-  50% { transform: rotate(-12deg) scale(1.08); }
+  0%, 100% { transform: rotate(-10deg) scale(1); }
+  50% { transform: rotate(-10deg) scale(1.06); }
 }
 
 @keyframes riseSmoke {
-  0% { transform: translateY(0) scale(0.8); opacity: 0.85; }
-  100% { transform: translateY(-34px) translateX(8px) scale(1.5); opacity: 0; }
+  0% { transform: translateY(0) scale(0.8); opacity: 0.8; }
+  100% { transform: translateY(-38px) translateX(10px) scale(1.7); opacity: 0; }
 }
 
 @keyframes spinDisc {
@@ -91,12 +96,12 @@
 }
 
 @keyframes floatNote {
-  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  0%, 100% { transform: translateY(0); opacity: 0.55; }
   50% { transform: translateY(-12px); opacity: 1; }
 }
 
-.animate-blink { animation: blinkBulb 1.8s infinite alternate; }
-.animate-splash { animation: splashPulse 1.4s ease-in-out infinite; }
-.animate-smoke { animation: riseSmoke 2.8s infinite ease-out; }
-.animate-disc { animation: spinDisc 2.2s linear infinite; }
-.animate-note { animation: floatNote 1.6s infinite ease-in-out; }
+.animate-blink { animation: blinkBulb 2.2s ease-in-out infinite; }
+.animate-splash { animation: splashPulse 2s ease-in-out infinite; }
+.animate-smoke { animation: riseSmoke 3.2s infinite ease-out; }
+.animate-disc { animation: spinDisc 2.4s linear infinite; }
+.animate-note { animation: floatNote 1.8s infinite ease-in-out; }

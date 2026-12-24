@@ -80,7 +80,7 @@ export function App() {
       <HotbarNav activeTab={activeTab} onSelect={handleSelectTab} />
 
       <main className="relative z-10 mx-auto max-w-[1040px] px-4">
-        <div className="border-4 border-[#555555] bg-[#181e2c]/90 p-6 shadow-[inset_0_0_0_4px_#2a2a2a,0_12px_30px_rgba(0,0,0,0.55)]">
+        <div className="rounded-xl border-[3px] border-[#555555] bg-[#181e2c]/90 p-6 shadow-[inset_0_0_0_2px_#2a2a2a,0_16px_36px_rgba(0,0,0,0.55)] backdrop-blur-sm">
           {activeTab === 'memories' && (
             <MemoriesPanel
               memories={memories}

@@ -15,7 +15,7 @@ const TABS: Array<{ id: TabId; num: string; icon: string; label: string }> = [
 export function HotbarNav({ activeTab, onSelect }: HotbarNavProps) {
   return (
     <nav className="sticky top-2.5 z-40 mx-auto -mt-[22px] mb-6 flex flex-col items-center px-3" aria-label="Menu Utama Natal">
-      <div className="grid w-full max-w-[576px] grid-cols-4 gap-1 border-4 border-[#555555] bg-[#1b1b1b] p-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.65)]" role="tablist">
+      <div className="grid w-full max-w-[576px] grid-cols-4 gap-1.5 rounded-lg border-[3px] border-[#555555] bg-[#1b1b1b]/95 p-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.65)] backdrop-blur-sm" role="tablist">
         {TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -25,10 +25,10 @@ export function HotbarNav({ activeTab, onSelect }: HotbarNavProps) {
               role="tab"
               aria-selected={isActive}
               onClick={() => onSelect(tab.id)}
-              className={`font-pixel relative flex cursor-pointer flex-col items-center justify-center gap-1 border-b-[3px] border-l-[3px] border-r-[3px] border-t-[3px] px-1.5 py-2.5 text-white transition-transform ${
+              className={`font-pixel relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-[2px] px-1.5 py-2.5 text-white transition-all duration-200 ${
                 isActive
-                  ? 'z-[2] -translate-y-0.5 border-[#373737] border-b-white border-r-white bg-[#679c4b] outline-4 outline-white'
-                  : 'border-[#373737] border-b-white border-r-white bg-[#8b8b8b] hover:bg-[#a0a0a0]'
+                  ? 'z-[2] -translate-y-0.5 border-white bg-[#679c4b] shadow-[0_0_16px_rgba(128,255,32,0.35)]'
+                  : 'border-[#4a4a4a] bg-[#7d7d7d] hover:bg-[#939393]'
               }`}
             >
               <span className="absolute left-1.5 top-0.5 text-[9px] text-[#e6e6e6] [text-shadow:1px_1px_0_#222]">

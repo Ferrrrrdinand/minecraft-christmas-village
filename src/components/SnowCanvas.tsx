@@ -22,50 +22,55 @@ export function SnowCanvas() {
 
     let animId = 0;
     let time = 0;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
 
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
 
-    const count = Math.min(140, Math.floor(window.innerWidth / 10));
+    const count = Math.min(130, Math.floor(width / 11));
     const flakes: Flake[] = Array.from({ length: count }, () => {
       const depth = 0.4 + Math.random() * 0.9;
       return {
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        radius: 1.5 + depth * 2.2,
-        speedY: (0.45 + Math.random() * 1.1) * depth,
+        x: Math.random() * width,
+        y: Math.random() * height,
+        radius: 1.5 + depth * 2.1,
+        speedY: (0.4 + Math.random() * 0.95) * depth,
         driftPhase: Math.random() * Math.PI * 2,
-        driftAmp: (0.3 + Math.random() * 0.8) * depth,
+        driftAmp: (0.25 + Math.random() * 0.7) * depth,
         alpha: 0.25 + depth * 0.55,
         depth,
       };
     });
 
     const render = () => {
-      time += 0.015;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      time += 0.014;
+      ctx.clearRect(0, 0, width, height);
 
       for (const f of flakes) {
         f.y += f.speedY;
-        f.x += Math.sin(time + f.driftPhase) * f.driftAmp + 0.18 * f.depth;
+        f.x += Math.sin(time + f.driftPhase) * f.driftAmp + 0.14 * f.depth;
 
-        if (f.y > canvas.height + 10) {
+        if (f.y > height + 10) {
           f.y = -10;
-          f.x = Math.random() * canvas.width;
+          f.x = Math.random() * width;
         }
-        if (f.x > canvas.width + 10) f.x = -10;
-        if (f.x < -10) f.x = canvas.width + 10;
+        if (f.x > width + 10) f.x = -10;
+        if (f.x < -10) f.x = width + 10;
 
-        // Soft glow for closer flakes, crisp snow body
         ctx.beginPath();
         ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(236, 246, 255, ${Math.min(0.92, f.alpha)})`;
+        ctx.fillStyle = `rgba(240, 248, 255, ${Math.min(0.9, f.alpha)})`;
         if (f.depth > 0.95) {
-          ctx.shadowColor = 'rgba(200, 230, 255, 0.7)';
-          ctx.shadowBlur = 6;
+          ctx.shadowColor = 'rgba(200, 232, 255, 0.75)';
+          ctx.shadowBlur = 7;
         } else {
           ctx.shadowBlur = 0;
         }
