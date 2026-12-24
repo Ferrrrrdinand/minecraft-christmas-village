@@ -253,7 +253,9 @@ export function BucketListPanel({
       {/* Missions Grid */}
       {filteredItems.length === 0 ? (
         <div className="rounded-lg border-[3px] border-[#4d5870] bg-[#222836] p-5 text-center text-[#c5d4ec]">
-          Tidak ada misi yang cocok dengan filter ini.
+          {items.length === 0
+            ? 'Semua misi telah dihapus. Klik "+ Buat Misi Baru" jika ingin menambahkan misi sendiri.'
+            : 'Tidak ada misi yang cocok dengan filter ini.'}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
