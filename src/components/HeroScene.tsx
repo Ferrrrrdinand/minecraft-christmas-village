@@ -62,6 +62,14 @@ export function HeroScene() {
           </p>
         </div>
 
+        {/* Subtle Fernova Watermark on Hero */}
+        <div
+          className="font-pixel pointer-events-none absolute bottom-7 right-4 z-10 select-none rounded-md border border-white/15 bg-black/35 px-2.5 py-1 text-[9px] tracking-wider text-white/75 backdrop-blur-xs"
+          aria-hidden="true"
+        >
+          ✦ FERNOVA
+        </div>
+
         {/* Snowy Grass Ground Strip */}
         <div
           className="absolute inset-x-0 bottom-0 z-10 h-5 shadow-[inset_0_3px_10px_rgba(255,255,255,0.4)]"

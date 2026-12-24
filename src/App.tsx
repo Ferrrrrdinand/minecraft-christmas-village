@@ -142,6 +142,14 @@ export function App() {
         </div>
       </main>
 
+      {/* Subtle Floating Fernova Watermark */}
+      <div
+        className="font-pixel pointer-events-none fixed bottom-[86px] right-4 z-[42] select-none rounded-md border border-white/10 bg-[#0b1220]/55 px-3 py-1.5 text-[10px] tracking-widest text-white/55 shadow-md backdrop-blur-xs"
+        aria-hidden="true"
+      >
+        ✦ FERNOVA
+      </div>
+
       {/* Bottom XP HUD Footer */}
       <footer className="fixed inset-x-0 bottom-0 z-[45] border-t-[3px] border-[#3e475c] bg-[#0c1018]/95 px-4 pb-2 pt-2.5 text-center backdrop-blur-sm">
         <div className="mx-auto mb-1 flex max-w-[760px] flex-wrap items-center justify-center gap-2.5 md:flex-nowrap md:gap-3">
@@ -162,7 +170,7 @@ export function App() {
             {totalXp} XP • {playerRank}
           </div>
         </div>
-        <p className="text-[16px] text-[#8294b3]">Minecraft Christmas Edition • React + TypeScript + Tailwind</p>
+        <p className="text-[16px] text-[#8294b3]">Minecraft Christmas Edition • Crafted by Fernova</p>
       </footer>
     </>
   );
