@@ -79,27 +79,45 @@ export function MemoriesPanel({ memories, onAdd, onDelete, onNotify }: MemoriesP
           {memories.map((mem) => (
             <article
               key={mem.id}
-              className="flex flex-col border-4 border-[#6b4924] bg-[#2b2118] p-4 shadow-[inset_0_0_0_3px_#473018] transition-transform hover:-translate-y-0.5 hover:border-[#ffaa00]"
+              className="flex flex-col overflow-hidden rounded-lg border-[3px] border-[#6b4924] bg-[#2b2118] shadow-[inset_0_0_0_2px_#473018] transition-all duration-200 hover:-translate-y-1 hover:border-[#ffaa00]"
             >
-              <div className="mb-2.5 flex items-start justify-between">
-                <div className="grid h-12 w-12 place-items-center border-[3px] border-[#8a6439] bg-[#3f3021] text-[28px]">
-                  {mem.icon}
+              {mem.image && (
+                <div className="relative h-40 w-full overflow-hidden border-b-[3px] border-[#473018]">
+                  <img
+                    src={mem.image}
+                    alt={mem.title}
+                    className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                  />
+                  <span className="font-pixel absolute right-2 top-2 rounded bg-black/65 px-2 py-1 text-[9px] text-[#ffaa00] backdrop-blur-xs">
+                    {mem.date}
+                  </span>
                 </div>
-                <span className="font-pixel bg-black/35 px-2 py-1 text-[9px] text-[#ffaa00]">{mem.date}</span>
-              </div>
-              <h3 className="font-pixel mb-2 text-[12px] leading-relaxed text-white">{mem.title}</h3>
-              <p className="flex-1 text-[20px] leading-snug text-[#e2d5c3]">{mem.desc}</p>
-              <div className="mt-3 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playMcClick();
-                    onDelete(mem.id);
-                  }}
-                  className="mc-btn mc-btn-red mc-btn-xs"
-                >
-                  Hapus
-                </button>
+              )}
+              <div className="flex flex-1 flex-col p-4">
+                <div className="mb-2.5 flex items-start justify-between">
+                  <div className="grid h-11 w-11 place-items-center rounded-md border-[2px] border-[#8a6439] bg-[#3f3021] text-[24px]">
+                    {mem.icon}
+                  </div>
+                  {!mem.image && (
+                    <span className="font-pixel rounded bg-black/35 px-2 py-1 text-[9px] text-[#ffaa00]">
+                      {mem.date}
+                    </span>
+                  )}
+                </div>
+                <h3 className="font-pixel mb-2 text-[12px] leading-relaxed text-white">{mem.title}</h3>
+                <p className="flex-1 text-[20px] leading-snug text-[#e2d5c3]">{mem.desc}</p>
+                <div className="mt-3 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playMcClick();
+                      onDelete(mem.id);
+                    }}
+                    className="mc-btn mc-btn-red mc-btn-xs"
+                  >
+                    Hapus
+                  </button>
+                </div>
               </div>
             </article>
           ))}

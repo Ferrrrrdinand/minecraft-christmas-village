@@ -6,6 +6,7 @@ export const DEFAULT_MEMORIES: MemoryItem[] = [
     title: 'Malam Natal di Snowy Taiga',
     date: '24 Des 2025',
     icon: '🎄',
+    image: '/images/hero-village.jpg',
     desc: 'Menghias pohon cemara dengan lampu glowstone sambil menunggu salju turun di luar jendela.',
   },
   {
@@ -13,6 +14,7 @@ export const DEFAULT_MEMORIES: MemoryItem[] = [
     title: 'Cokelat Panas Dekat Furnace',
     date: '25 Des 2025',
     icon: '🔥',
+    image: '/images/memory-cocoa.jpg',
     desc: 'Minum cokelat hangat dan makan kue jahe bersama keluarga setelah seharian bermain salju.',
   },
   {
@@ -20,6 +22,7 @@ export const DEFAULT_MEMORIES: MemoryItem[] = [
     title: 'Membuka Peti Kado Pertama',
     date: '25 Des 2025',
     icon: '🎁',
+    image: '/images/memory-fireplace.jpg',
     desc: 'Kejutan pagi hari di bawah pohon Natal—rasanya seperti menemukan diamond di kedalaman Y=-58!',
   },
 ];

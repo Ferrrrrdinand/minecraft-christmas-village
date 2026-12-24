@@ -6,6 +6,7 @@ export interface MemoryItem {
   date: string;
   icon: string;
   desc: string;
+  image?: string;
 }
 
 export interface QuoteItem {
