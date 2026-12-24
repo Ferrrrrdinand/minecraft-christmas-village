@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { CHRISTMAS_TRACKS } from '../data/defaults';
-import { ensureAudioCtx, NOTE_FREQ, playMcClick, playTone } from '../utils/audio';
+import {
+  ensureAudioCtx,
+  NOTE_FREQ,
+  playLeadPianoBell,
+  playMcClick,
+  playSleighBell,
+  playWarmBass,
+  playWarmChord,
+} from '../utils/audio';
 
 interface SongJukeboxPanelProps {
   onNotify: (title: string, desc: string, icon: string) => void;
@@ -16,37 +24,65 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
   const [trackIdx, setTrackIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [noteStep, setNoteStep] = useState(0);
-  const [volume, setVolume] = useState(45);
+  const [volume, setVolume] = useState(55);
+  const [sleighBellsEnabled, setSleighBellsEnabled] = useState(true);
+  const [bars, setBars] = useState<number[]>([20, 35, 50, 30, 45, 25, 40, 20]);
 
   const timerRef = useRef<number | null>(null);
   const volumeRef = useRef(volume);
+  const bellsRef = useRef(sleighBellsEnabled);
   volumeRef.current = volume;
+  bellsRef.current = sleighBellsEnabled;
 
   const track = CHRISTMAS_TRACKS[trackIdx];
 
-  const totalSec = track.notes.reduce((sum, [, beats]) => sum + beats, 0) * (track.tempoMs / 1000);
+  const totalSec = track.steps.reduce((sum, s) => sum + s.beats, 0) * (track.tempoMs / 1000);
   const elapsedSec =
-    track.notes.slice(0, noteStep).reduce((sum, [, beats]) => sum + beats, 0) * (track.tempoMs / 1000);
+    track.steps.slice(0, noteStep).reduce((sum, s) => sum + s.beats, 0) * (track.tempoMs / 1000);
   const progressPct = totalSec > 0 ? Math.min(100, (elapsedSec / totalSec) * 100) : 0;
 
   useEffect(() => {
     if (!isPlaying) {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      setBars([18, 22, 16, 24, 18, 20, 16, 18]);
       return;
     }
 
     const currentTrack = CHRISTMAS_TRACKS[trackIdx];
-    const safeStep = noteStep >= currentTrack.notes.length ? 0 : noteStep;
-    const [noteName, beats] = currentTrack.notes[safeStep];
-    const durMs = beats * currentTrack.tempoMs;
-    const gain = (volumeRef.current / 100) * 0.14;
+    const safeStep = noteStep >= currentTrack.steps.length ? 0 : noteStep;
+    const step = currentTrack.steps[safeStep];
+    const durMs = step.beats * currentTrack.tempoMs;
+    const durSec = durMs / 1000;
+    const masterGain = volumeRef.current / 100;
 
-    if (noteName !== 'R' && NOTE_FREQ[noteName] && gain > 0.001) {
-      playTone(NOTE_FREQ[noteName], (durMs / 1000) * 0.85, 'triangle', gain);
+    if (masterGain > 0.01) {
+      // 1. Lead Celesta / Acoustic Bell Melody
+      if (step.melody !== 'R' && NOTE_FREQ[step.melody]) {
+        playLeadPianoBell(NOTE_FREQ[step.melody], durSec, masterGain * 0.2);
+      }
+      // 2. Warm Harmony Strings Pad
+      if (step.chord && step.chord.length > 0) {
+        playWarmChord(step.chord, durSec * 2.2, masterGain * 0.075);
+      }
+      // 3. Acoustic Bassline
+      if (step.bass) {
+        playWarmBass(step.bass, durSec * 1.8, masterGain * 0.16);
+      }
+      // 4. Festive Sleigh Bells
+      if (step.bell && bellsRef.current) {
+        playSleighBell(masterGain * 0.055);
+      }
     }
 
+    setBars(
+      Array.from({ length: 8 }, (_, idx) => {
+        const base = step.melody === 'R' ? 20 : 45 + ((idx * 17 + safeStep * 23) % 50);
+        return Math.min(100, base);
+      })
+    );
+
     timerRef.current = window.setTimeout(() => {
-      setNoteStep((prev) => (prev + 1 >= currentTrack.notes.length ? 0 : prev + 1));
+      setNoteStep((prev) => (prev + 1 >= currentTrack.steps.length ? 0 : prev + 1));
     }, durMs);
 
     return () => {
@@ -73,14 +109,14 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
   };
 
   return (
-    <section role="tabpanel" aria-label="Snowy Jukebox & Note Blocks">
+    <section role="tabpanel" aria-label="Snowy Jukebox & Acoustic Ensemble">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3.5 border-b-4 border-[#3c4559] pb-4">
         <div>
           <h2 className="font-pixel mb-1.5 text-[clamp(14px,2.2vw,20px)] text-[#ffff55] [text-shadow:2px_2px_0_#2b2b00]">
-            💿 Snowy Jukebox &amp; Note Blocks
+            💿 Snowy Jukebox &amp; Acoustic Ensemble
           </h2>
           <p className="text-[20px] text-[#c5d4ec]">
-            Pilih piringan hitam (Music Disc) untuk memutar lagu Natal 8-bit secara langsung!
+            Audio polifonik dengan melodi celesta, harmoni strings, bass hangat, reverb, &amp; sleigh bells!
           </p>
         </div>
         <div
@@ -88,7 +124,7 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
             isPlaying ? 'border-[#80ff20] text-[#80ff20]' : 'border-[#4d5870] text-[#a9b9d4]'
           }`}
         >
-          {isPlaying ? '🎵 Playing Disc' : '⏸ Jukebox Idle'}
+          {isPlaying ? '🎵 Playing Ensemble' : '⏸ Jukebox Idle'}
         </div>
       </div>
 
@@ -126,6 +162,20 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
             <div className="h-10 w-[72px] border-[3px] border-[#2b180b] bg-[#472814]" />
           </div>
 
+          {/* Live Spectrum Visualizer */}
+          <div className="mb-3 flex h-8 items-end gap-1.5" aria-hidden="true">
+            {bars.map((h, i) => (
+              <span
+                key={i}
+                className="w-2.5 transition-all duration-150"
+                style={{
+                  height: `${h}%`,
+                  backgroundColor: isPlaying ? track.color : '#4d5870',
+                }}
+              />
+            ))}
+          </div>
+
           <div className="mb-3.5">
             <div className="font-pixel mb-1.5 text-[9px] text-[#ffaa00]">NOW PLAYING</div>
             <div className="font-pixel mb-1 text-[13px] text-white">{track.title}</div>
@@ -160,17 +210,28 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
             </button>
           </div>
 
-          <div className="flex w-full items-center justify-center gap-2.5 text-[18px]">
-            <label htmlFor="volume-slider">🔊 Volume</label>
-            <input
-              id="volume-slider"
-              type="range"
-              min={0}
-              max={100}
-              value={volume}
-              onChange={(e) => setVolume(Number(e.target.value))}
-              className="cursor-pointer accent-[#80ff20]"
-            />
+          <div className="flex w-full flex-wrap items-center justify-center gap-4 text-[18px]">
+            <div className="flex items-center gap-2">
+              <label htmlFor="volume-slider">🔊 Volume</label>
+              <input
+                id="volume-slider"
+                type="range"
+                min={0}
+                max={100}
+                value={volume}
+                onChange={(e) => setVolume(Number(e.target.value))}
+                className="cursor-pointer accent-[#80ff20]"
+              />
+            </div>
+            <label className="flex cursor-pointer items-center gap-1.5 text-[18px] text-[#dce8ff]">
+              <input
+                type="checkbox"
+                checked={sleighBellsEnabled}
+                onChange={(e) => setSleighBellsEnabled(e.target.checked)}
+                className="h-4 w-4 accent-[#ffaa00]"
+              />
+              🔔 Sleigh Bells
+            </label>
           </div>
         </div>
 
