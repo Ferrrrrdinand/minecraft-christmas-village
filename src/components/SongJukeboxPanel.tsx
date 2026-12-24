@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState } from 'react';
+import { CHRISTMAS_TRACKS } from '../data/defaults';
+import { ensureAudioCtx, NOTE_FREQ, playMcClick, playTone } from '../utils/audio';
+
+interface SongJukeboxPanelProps {
+  onNotify: (title: string, desc: string, icon: string) => void;
+}
+
+function formatSec(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
+  const [trackIdx, setTrackIdx] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [noteStep, setNoteStep] = useState(0);
+  const [volume, setVolume] = useState(45);
+
+  const timerRef = useRef<number | null>(null);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+
+  const track = CHRISTMAS_TRACKS[trackIdx];
+
+  const totalSec = track.notes.reduce((sum, [, beats]) => sum + beats, 0) * (track.tempoMs / 1000);
+  const elapsedSec =
+    track.notes.slice(0, noteStep).reduce((sum, [, beats]) => sum + beats, 0) * (track.tempoMs / 1000);
+  const progressPct = totalSec > 0 ? Math.min(100, (elapsedSec / totalSec) * 100) : 0;
+
+  useEffect(() => {
+    if (!isPlaying) {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+      return;
+    }
+
+    const currentTrack = CHRISTMAS_TRACKS[trackIdx];
+    const safeStep = noteStep >= currentTrack.notes.length ? 0 : noteStep;
+    const [noteName, beats] = currentTrack.notes[safeStep];
+    const durMs = beats * currentTrack.tempoMs;
+    const gain = (volumeRef.current / 100) * 0.14;
+
+    if (noteName !== 'R' && NOTE_FREQ[noteName] && gain > 0.001) {
+      playTone(NOTE_FREQ[noteName], (durMs / 1000) * 0.85, 'triangle', gain);
+    }
+
+    timerRef.current = window.setTimeout(() => {
+      setNoteStep((prev) => (prev + 1 >= currentTrack.notes.length ? 0 : prev + 1));
+    }, durMs);
+
+    return () => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    };
+  }, [isPlaying, trackIdx, noteStep]);
+
+  const handleTogglePlay = () => {
+    ensureAudioCtx();
+    setIsPlaying((prev) => !prev);
+  };
+
+  const handleSelectTrack = (idx: number, autoPlay: boolean) => {
+    const nextIdx = (idx + CHRISTMAS_TRACKS.length) % CHRISTMAS_TRACKS.length;
+    setTrackIdx(nextIdx);
+    setNoteStep(0);
+    if (autoPlay) {
+      ensureAudioCtx();
+      setIsPlaying(true);
+      onNotify('Music Disc Inserted!', CHRISTMAS_TRACKS[nextIdx].title, '💿');
+    } else {
+      playMcClick();
+    }
+  };
+
+  return (
+    <section role="tabpanel" aria-label="Snowy Jukebox & Note Blocks">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3.5 border-b-4 border-[#3c4559] pb-4">
+        <div>
+          <h2 className="font-pixel mb-1.5 text-[clamp(14px,2.2vw,20px)] text-[#ffff55] [text-shadow:2px_2px_0_#2b2b00]">
+            💿 Snowy Jukebox &amp; Note Blocks
+          </h2>
+          <p className="text-[20px] text-[#c5d4ec]">
+            Pilih piringan hitam (Music Disc) untuk memutar lagu Natal 8-bit secara langsung!
+          </p>
+        </div>
+        <div
+          className={`font-pixel border-[3px] bg-[#141923] px-3 py-2 text-[10px] ${
+            isPlaying ? 'border-[#80ff20] text-[#80ff20]' : 'border-[#4d5870] text-[#a9b9d4]'
+          }`}
+        >
+          {isPlaying ? '🎵 Playing Disc' : '⏸ Jukebox Idle'}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        {/* Jukebox Stage */}
+        <div className="relative flex flex-col items-center border-[3px] border-[#4d5870] bg-[#222836] p-4 text-center shadow-[inset_0_0_0_2px_#141821]">
+          <div
+            className={`pointer-events-none absolute top-3.5 flex gap-4 text-2xl transition-opacity ${
+              isPlaying ? 'opacity-100' : 'opacity-0'
+            }`}
+            aria-hidden="true"
+          >
+            <span className="animate-note text-[#55ffff]">♪</span>
+            <span className="animate-note text-[#ffff55]" style={{ animationDelay: '0.3s' }}>♫</span>
+            <span className="animate-note text-[#ff6b6b]" style={{ animationDelay: '0.6s' }}>♩</span>
+            <span className="animate-note text-[#80ff20]" style={{ animationDelay: '0.9s' }}>♬</span>
+          </div>
+
+          <div
+            className="my-5 flex h-[136px] w-[136px] flex-col items-center justify-center gap-3.5 border-4 border-[#3d2210] shadow-[inset_0_0_0_4px_#945c37]"
+            style={{
+              background: 'repeating-linear-gradient(90deg, #784829, #784829 16px, #633a1f 16px, #633a1f 32px)',
+            }}
+          >
+            <div className="grid h-4 w-[90px] place-items-center border-2 border-[#442712] bg-[#141414]">
+              <div
+                className={`grid h-11 w-11 -translate-y-3.5 place-items-center rounded-full border-[3px] border-[#111] ${
+                  isPlaying ? 'animate-disc' : ''
+                }`}
+                style={{ background: 'radial-gradient(circle, #222 0 14px, #3b3b3b 15px 22px)' }}
+              >
+                <div className="h-4 w-4 rounded-full" style={{ backgroundColor: track.color }} />
+              </div>
+            </div>
+            <div className="h-10 w-[72px] border-[3px] border-[#2b180b] bg-[#472814]" />
+          </div>
+
+          <div className="mb-3.5">
+            <div className="font-pixel mb-1.5 text-[9px] text-[#ffaa00]">NOW PLAYING</div>
+            <div className="font-pixel mb-1 text-[13px] text-white">{track.title}</div>
+            <div className="text-[19px] text-[#b4c4de]">{track.artist}</div>
+          </div>
+
+          <div className="mb-3.5 w-full">
+            <div className="h-3.5 w-full overflow-hidden border-2 border-[#3d3d3d] bg-[#111111]">
+              <div
+                className="h-full transition-all duration-200"
+                style={{
+                  width: `${progressPct}%`,
+                  background: 'linear-gradient(180deg, #aaff55 0%, #80ff20 60%, #44aa11 100%)',
+                }}
+              />
+            </div>
+            <div className="mt-1 flex justify-between text-[17px] text-[#a9b9d4]">
+              <span>{formatSec(elapsedSec)}</span>
+              <span>{formatSec(totalSec)}</span>
+            </div>
+          </div>
+
+          <div className="mb-3.5 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => handleSelectTrack(trackIdx - 1, isPlaying)} className="mc-btn">
+              ⏮ Prev
+            </button>
+            <button type="button" onClick={handleTogglePlay} className="mc-btn mc-btn-red">
+              {isPlaying ? '⏸ Pause' : '▶ Play'}
+            </button>
+            <button type="button" onClick={() => handleSelectTrack(trackIdx + 1, isPlaying)} className="mc-btn">
+              Next ⏭
+            </button>
+          </div>
+
+          <div className="flex w-full items-center justify-center gap-2.5 text-[18px]">
+            <label htmlFor="volume-slider">🔊 Volume</label>
+            <input
+              id="volume-slider"
+              type="range"
+              min={0}
+              max={100}
+              value={volume}
+              onChange={(e) => setVolume(Number(e.target.value))}
+              className="cursor-pointer accent-[#80ff20]"
+            />
+          </div>
+        </div>
+
+        {/* Disc Inventory */}
+        <div className="border-[3px] border-[#4d5870] bg-[#222836] p-4 shadow-[inset_0_0_0_2px_#141821]">
+          <h3 className="font-pixel mb-3 text-[12px] text-white">Music Discs ({CHRISTMAS_TRACKS.length} Tracks)</h3>
+          <div className="flex flex-col gap-2.5">
+            {CHRISTMAS_TRACKS.map((t, idx) => {
+              const active = idx === trackIdx;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => handleSelectTrack(idx, true)}
+                  className={`flex cursor-pointer items-center gap-3 border-[3px] px-3 py-2.5 text-left text-white transition-colors ${
+                    active
+                      ? 'border-[#80ff20] bg-[#1d2d22]'
+                      : 'border-[#3c465c] bg-[#171c27] hover:border-[#ffaa00] hover:bg-[#202736]'
+                  }`}
+                >
+                  <div className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border-[3px] border-black bg-[#222]">
+                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: t.color }} />
+                  </div>
+                  <div className="flex-1">
+                    <div className="font-pixel mb-1 text-[10px]">{t.title}</div>
+                    <div className="text-[18px] text-[#aebcd4]">{t.artist}</div>
+                  </div>
+                  <span>{active && isPlaying ? '🔊' : '▶'}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

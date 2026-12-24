@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'VT323', monospace;
+    font-size: 20px;
+    color: #f4f7fb;
+    background: linear-gradient(180deg, #070d1f 0%, #102042 45%, #0f1b2d 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: 112px;
+    image-rendering: pixelated;
+  }
+}
+
+.font-pixel {
+  font-family: 'Press Start 2P', monospace;
+}
+
+.mc-btn {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #222222;
+  background: #7d7d7d;
+  border-top: 3px solid #b8b8b8;
+  border-left: 3px solid #b8b8b8;
+  border-right: 3px solid #3f3f3f;
+  border-bottom: 4px solid #3f3f3f;
+  padding: 10px 15px;
+  cursor: pointer;
+  transition: filter 0.1s ease, transform 0.08s ease;
+}
+
+.mc-btn:hover {
+  filter: brightness(1.12);
+}
+
+.mc-btn:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.mc-btn-green {
+  background: #55aa35;
+  border-top-color: #82d95f;
+  border-left-color: #82d95f;
+  border-right-color: #377720;
+  border-bottom-color: #377720;
+}
+
+.mc-btn-red {
+  background: #c9342c;
+  border-top-color: #f06058;
+  border-left-color: #f06058;
+  border-right-color: #8c1e18;
+  border-bottom-color: #8c1e18;
+}
+
+.mc-btn-gold {
+  background: #c98612;
+  border-top-color: #ffd159;
+  border-left-color: #ffd159;
+  border-right-color: #7d4e00;
+  border-bottom-color: #7d4e00;
+}
+
+.mc-btn-xs {
+  padding: 6px 10px;
+  font-size: 10px;
+}
+
+@keyframes blinkBulb {
+  0%, 45% { opacity: 1; filter: brightness(1.15); }
+  55%, 100% { opacity: 0.45; filter: brightness(0.7); }
+}
+
+@keyframes splashPulse {
+  0%, 100% { transform: rotate(-12deg) scale(1); }
+  50% { transform: rotate(-12deg) scale(1.08); }
+}
+
+@keyframes riseSmoke {
+  0% { transform: translateY(0) scale(0.8); opacity: 0.85; }
+  100% { transform: translateY(-34px) translateX(8px) scale(1.5); opacity: 0; }
+}
+
+@keyframes spinDisc {
+  from { transform: translateY(-14px) rotate(0deg); }
+  to { transform: translateY(-14px) rotate(360deg); }
+}
+
+@keyframes floatNote {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(-12px); opacity: 1; }
+}
+
+.animate-blink { animation: blinkBulb 1.8s infinite alternate; }
+.animate-splash { animation: splashPulse 1.4s ease-in-out infinite; }
+.animate-smoke { animation: riseSmoke 2.8s infinite ease-out; }
+.animate-disc { animation: spinDisc 2.2s linear infinite; }
+.animate-note { animation: floatNote 1.6s infinite ease-in-out; }
