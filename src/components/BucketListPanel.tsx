@@ -6,7 +6,6 @@ import { QuestMiniGameModal } from './QuestMiniGameModal';
 interface BucketListPanelProps {
   items: BucketItem[];
   onAdd: (item: BucketItem) => void;
-  onToggleObjective: (questId: string, objectiveId: string) => void;
   onCompleteAllObjectives: (questId: string) => void;
   onClaimReward: (questId: string) => void;
   onResetAll: () => void;
@@ -41,7 +40,6 @@ export function getPlayerRank(xp: number): string {
 export function BucketListPanel({
   items,
   onAdd,
-  onToggleObjective,
   onCompleteAllObjectives,
   onClaimReward,
   onResetAll,
@@ -297,33 +295,26 @@ export function BucketListPanel({
                   </h3>
                   <p className="mb-3 text-[19px] leading-snug text-[#b9c8e0]">{quest.briefing}</p>
 
-                  {/* Sub-objectives */}
+                  {/* Sub-objectives (Locked — only completed via Mini-Game) */}
                   <div className="mb-3 space-y-1.5 rounded-md border border-[#2d364a] bg-[#111620] p-2.5">
                     <div className="mb-1 flex items-center justify-between text-[16px] text-[#9eb0cc]">
-                      <span>Objektif Misi</span>
+                      <span>Objektif Misi (Mainkan Game)</span>
                       <span className="font-pixel text-[9px] text-[#66e6ff]">
                         {doneSteps}/{totalSteps}
                       </span>
                     </div>
                     {quest.objectives.map((obj) => (
-                      <label
+                      <div
                         key={obj.id}
-                        className="flex cursor-pointer items-center gap-2.5 rounded px-1 py-0.5 hover:bg-white/5"
+                        className="flex items-center gap-2.5 rounded px-1 py-0.5"
                       >
-                        <input
-                          type="checkbox"
-                          checked={obj.done}
-                          disabled={quest.claimed}
-                          onChange={() => {
-                            playMcClick();
-                            onToggleObjective(quest.id, obj.id);
-                          }}
-                          className="h-4 w-4 shrink-0 cursor-pointer accent-[#55aa35]"
-                        />
+                        <span className="shrink-0 text-[16px]" aria-hidden="true">
+                          {obj.done ? '✅' : '🔒'}
+                        </span>
                         <span className={`text-[19px] leading-tight ${obj.done ? 'text-[#89b584] line-through' : 'text-[#e8f0fc]'}`}>
                           {obj.label}
                         </span>
-                      </label>
+                      </div>
                     ))}
                     <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#1e2533]">
                       <div

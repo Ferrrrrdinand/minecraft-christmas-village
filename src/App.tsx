@@ -16,7 +16,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('memories');
   const [memories, setMemories] = useLocalStorage<MemoryItem[]>('mc_christmas_memories_v3', DEFAULT_MEMORIES);
   const [quotes, setQuotes] = useLocalStorage<QuoteItem[]>('mc_christmas_quotes_v2', DEFAULT_QUOTES);
-  const [bucketItems, setBucketItems] = useLocalStorage<BucketItem[]>('mc_christmas_bucket_v3', DEFAULT_BUCKET_LIST);
+  const [bucketItems, setBucketItems] = useLocalStorage<BucketItem[]>('mc_christmas_bucket_v4', DEFAULT_BUCKET_LIST);
 
   const [toast, setToast] = useState<AdvancementState>({
     visible: false,
@@ -108,20 +108,6 @@ export function App() {
             <BucketListPanel
               items={bucketItems}
               onAdd={(item) => setBucketItems((prev) => [item, ...prev])}
-              onToggleObjective={(questId, objectiveId) =>
-                setBucketItems((prev) =>
-                  prev.map((q) =>
-                    q.id === questId
-                      ? {
-                          ...q,
-                          objectives: q.objectives.map((o) =>
-                            o.id === objectiveId ? { ...o, done: !o.done } : o
-                          ),
-                        }
-                      : q
-                  )
-                )
-              }
               onCompleteAllObjectives={(questId) =>
                 setBucketItems((prev) =>
                   prev.map((q) =>

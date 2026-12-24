@@ -114,11 +114,11 @@ export const DEFAULT_BUCKET_LIST: BucketItem[] = [
     difficulty: 'Medium',
     xp: 60,
     objectives: [
-      { id: 'o1', label: 'Pasang rangkaian lampu Natal', done: true },
-      { id: 'o2', label: 'Gantung minimal 5 ornamen favorit', done: true },
-      { id: 'o3', label: 'Pasang bintang di puncak pohon', done: true },
+      { id: 'o1', label: 'Pasang rangkaian lampu Natal', done: false },
+      { id: 'o2', label: 'Gantung minimal 5 ornamen favorit', done: false },
+      { id: 'o3', label: 'Pasang bintang di puncak pohon', done: false },
     ],
-    claimed: true,
+    claimed: false,
   },
   {
     id: 'q-cocoa',
