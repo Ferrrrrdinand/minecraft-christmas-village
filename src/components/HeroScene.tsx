@@ -1,3 +1,5 @@
+import { FernovaLogo } from './FernovaLogo';
+
 const BULBS = [
   { color: 'bg-[#ff5252] shadow-[0_4px_18px_#ff5252]', delay: '0s' },
   { color: 'bg-[#52ff88] shadow-[0_4px_18px_#52ff88]', delay: '0.45s' },
@@ -62,12 +64,12 @@ export function HeroScene() {
           </p>
         </div>
 
-        {/* Subtle Fernova Watermark on Hero */}
+        {/* Fernova Official Brand Watermark on Hero */}
         <div
-          className="font-pixel pointer-events-none absolute bottom-7 right-4 z-10 select-none rounded-md border border-white/15 bg-black/35 px-2.5 py-1 text-[9px] tracking-wider text-white/75 backdrop-blur-xs"
+          className="pointer-events-none absolute bottom-7 right-4 z-10 select-none rounded-lg border border-[#3B82F6]/40 bg-[#0B1F44]/80 px-3 py-1.5 shadow-[0_6px_18px_rgba(11,31,68,0.65)] backdrop-blur-sm"
           aria-hidden="true"
         >
-          ✦ FERNOVA
+          <FernovaLogo compact showTagline />
         </div>
 
         {/* Snowy Grass Ground Strip */}

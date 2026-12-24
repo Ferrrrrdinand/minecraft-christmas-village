@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BucketListPanel, getPlayerRank } from './components/BucketListPanel';
+import { FernovaLogo } from './components/FernovaLogo';
 import { HeroScene } from './components/HeroScene';
 import { HotbarNav } from './components/HotbarNav';
 import { MemoriesPanel } from './components/MemoriesPanel';
@@ -143,12 +144,12 @@ export function App() {
         </div>
       </main>
 
-      {/* Subtle Floating Fernova Watermark */}
+      {/* Official Fernova Floating Brand Watermark */}
       <div
-        className="font-pixel pointer-events-none fixed bottom-[86px] right-4 z-[42] select-none rounded-md border border-white/10 bg-[#0b1220]/55 px-3 py-1.5 text-[10px] tracking-widest text-white/55 shadow-md backdrop-blur-xs"
+        className="pointer-events-none fixed bottom-[86px] right-4 z-[42] select-none rounded-lg border border-[#3B82F6]/35 bg-[#0B1F44]/80 px-3 py-1.5 shadow-lg backdrop-blur-sm"
         aria-hidden="true"
       >
-        ✦ FERNOVA
+        <FernovaLogo compact />
       </div>
 
       {/* Bottom XP HUD Footer */}
@@ -171,7 +172,10 @@ export function App() {
             {totalXp} XP • {playerRank}
           </div>
         </div>
-        <p className="text-[16px] text-[#8294b3]">Minecraft Christmas Edition • Crafted by Fernova</p>
+        <p className="text-[16px] text-[#8294b3]">
+          <span className="font-sans text-[12px] font-semibold tracking-widest text-[#E5E7EB]">FERNOVA</span>{' '}
+          <span className="text-[#FF8A3D]">•</span> Ideas, Craft, Evolve • Minecraft Christmas Edition
+        </p>
       </footer>
     </>
   );
