@@ -246,7 +246,9 @@ export function App() {
             />
           )}
 
-          {activeTab === 'song' && <SongJukeboxPanel onNotify={showAdvancement} />}
+          <div className={activeTab === 'song' ? 'block' : 'hidden'}>
+            <SongJukeboxPanel onNotify={showAdvancement} />
+          </div>
 
           {activeTab === 'quotes' && (
             <QuotesPanel

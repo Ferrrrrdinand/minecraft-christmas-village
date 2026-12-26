@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CHRISTMAS_TRACKS } from '../data/defaults';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import type { TrackItem } from '../types';
@@ -6,6 +6,13 @@ import { playMcClick, playXpChime } from '../utils/audio';
 
 interface SongJukeboxPanelProps {
   onNotify: (title: string, desc: string, icon: string) => void;
+}
+
+interface LocalMediaItem {
+  id: string;
+  title: string;
+  url: string;
+  isVideo: boolean;
 }
 
 function extractYoutubeId(input: string): string | null {
@@ -36,6 +43,9 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
   const [trackIdx, setTrackIdx] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false);
 
+  const [localMedia, setLocalMedia] = useState<LocalMediaItem | null>(null);
+  const mediaRef = useRef<HTMLVideoElement | null>(null);
+
   const [ytUrl, setYtUrl] = useState('');
   const [ytTitle, setYtTitle] = useState('');
   const [urlError, setUrlError] = useState('');
@@ -43,12 +53,19 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
   const safeIdx = tracks.length > 0 ? trackIdx % tracks.length : 0;
   const track = tracks[safeIdx] ?? CHRISTMAS_TRACKS[0];
 
+  useEffect(() => {
+    return () => {
+      if (localMedia) URL.revokeObjectURL(localMedia.url);
+    };
+  }, [localMedia]);
+
   const handleSelectTrack = (idx: number) => {
     playMcClick();
+    setLocalMedia(null);
     const nextIdx = (idx + tracks.length) % tracks.length;
     setTrackIdx(nextIdx);
     setAutoPlay(true);
-    onNotify('YouTube Disc Loaded!', tracks[nextIdx].title, '💿');
+    onNotify('Diputar di Latar Belakang!', tracks[nextIdx].title, '💿');
   };
 
   const handleAddYoutube = (e: React.FormEvent) => {
@@ -59,6 +76,7 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
       return;
     }
     setUrlError('');
+    setLocalMedia(null);
     const newTrack: TrackItem = {
       id: 'yt-' + Date.now(),
       title: ytTitle.trim() || 'Custom Christmas Vibes',
@@ -75,6 +93,22 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
     onNotify('Lagu YouTube Ditambahkan!', newTrack.title, '🎵');
   };
 
+  const handlePickLocalFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (localMedia) URL.revokeObjectURL(localMedia.url);
+    const url = URL.createObjectURL(file);
+    const isVideo = file.type.startsWith('video/');
+    setLocalMedia({
+      id: 'local-' + Date.now(),
+      title: file.name.replace(/\.[^/.]+$/, ''),
+      url,
+      isVideo,
+    });
+    playXpChime();
+    onNotify('File Lokal Diputar!', file.name, '📂');
+  };
+
   return (
     <section role="tabpanel" aria-label="YouTube Christmas Vibes Jukebox">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3.5 border-b-4 border-[#3c4559] pb-4">
@@ -83,7 +117,7 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
             💿 Snowy YouTube Christmas Jukebox
           </h2>
           <p className="text-[20px] text-[#c5d4ec]">
-            Putar playlist lagu Natal langsung dari YouTube (Cozy Jazz, Lofi Christmas, &amp; Piano Carols).
+            Suara tetap diputar di latar belakang walaupun kamu pindah ke tab Memories, Quotes, atau Bucket List!
           </p>
         </div>
         <a
@@ -97,25 +131,42 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {/* Left: Embedded YouTube Player */}
+        {/* Left: Persistent Player (YouTube or Local MP3/MP4) */}
         <div className="flex flex-col items-center rounded-lg border-[3px] border-[#4d5870] bg-[#222836] p-4 text-center shadow-[inset_0_0_0_2px_#141821]">
           <div className="mb-3 w-full overflow-hidden rounded-lg border-4 border-[#3d2210] bg-black shadow-lg">
             <div className="aspect-video w-full">
-              <iframe
-                key={`${track.youtubeId}-${autoPlay}`}
-                className="h-full w-full"
-                src={`https://www.youtube.com/embed/${track.youtubeId}?autoplay=${autoPlay ? 1 : 0}&rel=0`}
-                title={track.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
+              {localMedia ? (
+                <video
+                  ref={mediaRef}
+                  src={localMedia.url}
+                  controls
+                  autoPlay
+                  loop
+                  className="h-full w-full bg-black object-contain"
+                />
+              ) : (
+                <iframe
+                  key={`${track.youtubeId}-${autoPlay}`}
+                  className="h-full w-full"
+                  src={`https://www.youtube.com/embed/${track.youtubeId}?autoplay=${autoPlay ? 1 : 0}&rel=0`}
+                  title={track.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              )}
             </div>
           </div>
 
           <div className="mb-3">
-            <div className="font-pixel mb-1 text-[9px] text-[#ffaa00]">YOUTUBE CHRISTMAS VIBES</div>
-            <div className="font-pixel mb-1 text-[12px] leading-relaxed text-white">{track.title}</div>
-            <div className="text-[19px] text-[#b4c4de]">{track.artist}</div>
+            <div className="font-pixel mb-1 text-[9px] text-[#ffaa00]">
+              {localMedia ? 'LOCAL FILE • BACKGROUND AUDIO' : 'YOUTUBE CHRISTMAS VIBES • BACKGROUND AUDIO'}
+            </div>
+            <div className="font-pixel mb-1 text-[12px] leading-relaxed text-white">
+              {localMedia ? localMedia.title : track.title}
+            </div>
+            <div className="text-[19px] text-[#b4c4de]">
+              {localMedia ? 'File Audio/Video dari Perangkatmu' : track.artist}
+            </div>
           </div>
 
           <div className="flex flex-wrap justify-center gap-2">
@@ -128,13 +179,13 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
           </div>
         </div>
 
-        {/* Right: Disc Playlist & Add Custom YouTube URL */}
+        {/* Right: Disc Playlist, Custom YouTube URL & Local File Picker */}
         <div className="flex flex-col gap-4 rounded-lg border-[3px] border-[#4d5870] bg-[#222836] p-4 shadow-[inset_0_0_0_2px_#141821]">
           <div>
             <h3 className="font-pixel mb-3 text-[12px] text-white">YouTube Christmas Playlist ({tracks.length})</h3>
-            <div className="flex max-h-[290px] flex-col gap-2.5 overflow-y-auto pr-1">
+            <div className="flex max-h-[240px] flex-col gap-2.5 overflow-y-auto pr-1">
               {tracks.map((t, idx) => {
-                const active = idx === safeIdx;
+                const active = !localMedia && idx === safeIdx;
                 return (
                   <button
                     key={t.id}
@@ -160,9 +211,22 @@ export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
             </div>
           </div>
 
+          {/* Local File Picker (MP3 / MP4) */}
+          <div className="border-t-2 border-[#364054] pt-3">
+            <label className="font-pixel mb-2 block text-[10px] text-[#80ff20]">
+              📂 Putar File Video / Musik Sendiri (MP4 / MP3)
+            </label>
+            <input
+              type="file"
+              accept="audio/*,video/*"
+              onChange={handlePickLocalFile}
+              className="w-full cursor-pointer rounded-md border-2 border-[#5a6680] bg-[#10141d] px-3 py-1.5 text-[18px] text-[#c5d4ec] file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-[#55aa35] file:px-3 file:py-1 file:text-[16px] file:text-white"
+            />
+          </div>
+
           {/* Add Custom YouTube URL */}
           <form onSubmit={handleAddYoutube} className="border-t-2 border-[#364054] pt-3">
-            <h4 className="font-pixel mb-2 text-[10px] text-[#66e6ff]">+ Tambah Lagu YouTube Sendiri</h4>
+            <h4 className="font-pixel mb-2 text-[10px] text-[#66e6ff]">+ Tambah Link YouTube Sendiri</h4>
             <div className="flex flex-col gap-2">
               <input
                 type="text"
