@@ -64,10 +64,10 @@ export function AuthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[115] grid place-items-center p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-[#050a14]/85 backdrop-blur-xs" onClick={onClose} />
+    <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto p-3 sm:p-4" role="dialog" aria-modal="true">
+      <div className="fixed inset-0 bg-[#050a14]/85 backdrop-blur-xs" onClick={onClose} />
 
-      <div className="relative z-[2] w-full max-w-[440px] rounded-xl border-[3px] border-[#3B82F6]/60 bg-[#151e30] p-5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.8)]">
+      <div className="relative z-[2] my-auto max-h-[88dvh] w-full max-w-[440px] overflow-y-auto rounded-xl border-[3px] border-[#3B82F6]/60 bg-[#151e30] p-4 text-white shadow-[0_18px_45px_rgba(0,0,0,0.8)] sm:p-5">
         <div className="mb-4 flex items-center justify-between border-b-2 border-[#2a3854] pb-3">
           <div>
             <div className="font-pixel text-[10px] text-[#7ae8ff]">👤 AKUN PEMAIN</div>

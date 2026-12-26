@@ -125,9 +125,9 @@ export function MemoriesPanel({ memories, onAdd, onDelete, onNotify }: MemoriesP
       )}
 
       {modalOpen && (
-        <div className="fixed inset-0 z-[100] grid place-items-center p-4" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-[#050a14]/80" onClick={handleClose} />
-          <div className="relative z-[2] w-full max-w-[520px] border-[3px] border-[#4d5870] bg-[#222836] p-4 shadow-[inset_0_0_0_2px_#141821]">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto p-3 sm:p-4" role="dialog" aria-modal="true">
+          <div className="fixed inset-0 bg-[#050a14]/80" onClick={handleClose} />
+          <div className="relative z-[2] my-auto max-h-[88dvh] w-full max-w-[520px] overflow-y-auto border-[3px] border-[#4d5870] bg-[#222836] p-4 shadow-[inset_0_0_0_2px_#141821]">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-pixel text-[13px] text-[#ffff55]">📖 Tambah Kenangan Natal</h3>
               <button type="button" onClick={handleClose} className="mc-btn mc-btn-red mc-btn-xs" aria-label="Tutup">

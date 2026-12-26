@@ -65,10 +65,10 @@ export function QuestMiniGameModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[110] grid place-items-center p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-[#050a14]/85 backdrop-blur-xs" onClick={onClose} />
+    <div className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto p-3 sm:p-4" role="dialog" aria-modal="true">
+      <div className="fixed inset-0 bg-[#050a14]/85 backdrop-blur-xs" onClick={onClose} />
 
-      <div className="relative z-[2] w-full max-w-[560px] rounded-xl border-[3px] border-[#5b6987] bg-[#1c2333] p-5 text-white shadow-[0_18px_45px_rgba(0,0,0,0.75)]">
+      <div className="relative z-[2] my-auto max-h-[88dvh] w-full max-w-[560px] overflow-y-auto rounded-xl border-[3px] border-[#5b6987] bg-[#1c2333] p-4 text-white shadow-[0_18px_45px_rgba(0,0,0,0.75)] sm:p-5">
         {/* Header */}
         <div className="mb-3 flex items-center justify-between border-b-2 border-[#313c54] pb-3">
           <div>
