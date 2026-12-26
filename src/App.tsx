@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AuthModal, type PlayerAccount } from './components/AuthModal';
 import { BucketListPanel, getLevelInfo, MAX_LEVEL } from './components/BucketListPanel';
 import { FernovaLogo } from './components/FernovaLogo';
 import { HeroScene } from './components/HeroScene';
@@ -27,16 +28,59 @@ function formatCountdown(ms: number): string {
   return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
+function readPlayerData<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writePlayerData<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
 export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('memories');
   const [memories, setMemories] = useLocalStorage<MemoryItem[]>('mc_christmas_memories_v3', DEFAULT_MEMORIES);
   const [quotes, setQuotes] = useLocalStorage<QuoteItem[]>('mc_christmas_quotes_v2', DEFAULT_QUOTES);
-  const [bucketItems, setBucketItems] = useLocalStorage<BucketItem[]>('mc_christmas_bucket_v6', DEFAULT_BUCKET_LIST);
-  const [heartsState, setHeartsState] = useLocalStorage<HeartsState>('mc_christmas_hearts_v1', {
-    hearts: MAX_HEARTS,
-    nextRegenAt: null,
-  });
+
+  // Player Auth State
+  const [accounts, setAccounts] = useLocalStorage<Record<string, PlayerAccount>>('mc_christmas_accounts_v1', {});
+  const [currentUser, setCurrentUser] = useLocalStorage<string | null>('mc_christmas_current_user_v1', null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const playerKeyPrefix = currentUser ? `mc_christmas_player_${currentUser.toLowerCase()}` : 'mc_christmas_guest';
+
+  const [bucketItems, setBucketItems] = useState<BucketItem[]>(() =>
+    readPlayerData(`${playerKeyPrefix}_quests_v1`, DEFAULT_BUCKET_LIST)
+  );
+  const [heartsState, setHeartsState] = useState<HeartsState>(() =>
+    readPlayerData(`${playerKeyPrefix}_hearts_v1`, { hearts: MAX_HEARTS, nextRegenAt: null })
+  );
   const [nowMs, setNowMs] = useState(() => Date.now());
+
+  // Load player-specific quests & hearts when switching user
+  useEffect(() => {
+    setBucketItems(readPlayerData(`${playerKeyPrefix}_quests_v1`, DEFAULT_BUCKET_LIST));
+    setHeartsState(
+      readPlayerData(`${playerKeyPrefix}_hearts_v1`, { hearts: MAX_HEARTS, nextRegenAt: null })
+    );
+  }, [playerKeyPrefix]);
+
+  // Persist player-specific quests & hearts
+  useEffect(() => {
+    writePlayerData(`${playerKeyPrefix}_quests_v1`, bucketItems);
+  }, [playerKeyPrefix, bucketItems]);
+
+  useEffect(() => {
+    writePlayerData(`${playerKeyPrefix}_hearts_v1`, heartsState);
+  }, [playerKeyPrefix, heartsState]);
 
   const [toast, setToast] = useState<AdvancementState>({
     visible: false,
@@ -79,7 +123,7 @@ export function App() {
     syncHearts();
     const interval = window.setInterval(syncHearts, 1000);
     return () => window.clearInterval(interval);
-  }, [setHeartsState]);
+  }, []);
 
   const handleWrongAnswer = useCallback(() => {
     setHeartsState((prev) => {
@@ -88,7 +132,7 @@ export function App() {
       const nextRegenAt = prev.nextRegenAt ?? Date.now() + HEART_REGEN_MS;
       return { hearts: nextHearts, nextRegenAt };
     });
-  }, [setHeartsState]);
+  }, []);
 
   const regenText =
     heartsState.hearts < MAX_HEARTS && heartsState.nextRegenAt !== null
@@ -140,6 +184,56 @@ export function App() {
       <HeroScene />
 
       <HotbarNav activeTab={activeTab} onSelect={handleSelectTab} />
+
+      {/* Player Account Bar */}
+      <div className="relative z-10 mx-auto mb-3 flex max-w-[1040px] flex-wrap items-center justify-between gap-2 px-4">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#3c4863] bg-[#121826]/90 px-3.5 py-1.5 text-[18px] text-[#dbe8ff]">
+          <span>{currentUser ? `👤 Pemain: ${currentUser}` : '👤 Mode Tamu (Belum Login)'}</span>
+          {currentUser && (
+            <span className="rounded bg-[#1b3619] px-2 py-0.5 text-[15px] text-[#80ff20]">
+              ✓ Data Tersimpan
+            </span>
+          )}
+        </div>
+        <div className="flex gap-2">
+          {currentUser ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  playMcClick();
+                  setAuthModalOpen(true);
+                }}
+                className="mc-btn mc-btn-xs"
+              >
+                🔄 Ganti Akun
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playMcClick();
+                  setCurrentUser(null);
+                  showAdvancement('Logout Berhasil', 'Kembali ke Mode Tamu.', '👋');
+                }}
+                className="mc-btn mc-btn-red mc-btn-xs"
+              >
+                Keluar
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                playMcClick();
+                setAuthModalOpen(true);
+              }}
+              className="mc-btn mc-btn-gold mc-btn-xs"
+            >
+              🔐 Login / Daftar Pemain
+            </button>
+          )}
+        </div>
+      </div>
 
       <main className="relative z-10 mx-auto max-w-[1040px] px-4">
         <div className="rounded-xl border-[3px] border-[#555555] bg-[#181e2c]/95 p-6 shadow-[inset_0_0_0_2px_#2a2a2a,0_16px_36px_rgba(0,0,0,0.55)]">
@@ -234,6 +328,22 @@ export function App() {
           <span className="text-[#FF8A3D]">•</span> Ideas, Craft, Evolve • Minecraft Christmas Edition
         </p>
       </footer>
+
+      {authModalOpen && (
+        <AuthModal
+          accounts={accounts}
+          onLoginSuccess={(uname) => {
+            setCurrentUser(uname);
+            showAdvancement('Selamat Datang!', `Login sebagai ${uname}`, '👤');
+          }}
+          onRegisterSuccess={(acc) => {
+            setAccounts((prev) => ({ ...prev, [acc.username.toLowerCase()]: acc }));
+            setCurrentUser(acc.username);
+            showAdvancement('Akun Dibuat!', `Selamat bermain, ${acc.username}!`, '🚀');
+          }}
+          onClose={() => setAuthModalOpen(false)}
+        />
+      )}
     </>
   );
 }

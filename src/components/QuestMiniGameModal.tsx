@@ -29,13 +29,19 @@ export function QuestMiniGameModal({
 
   const outOfHearts = hearts <= 0 && !isCorrect;
 
+  const submitCorrectAnswer = () => {
+    setWrongAttempt(false);
+    setIsCorrect(true);
+    playXpChime();
+    // Langsung kirim & tambahkan XP seketika
+    onCompleteAndClaim(quest.id);
+  };
+
   const handleSelectOption = (idx: number) => {
     if (isCorrect || outOfHearts) return;
     setSelectedIdx(idx);
     if (idx === (quest.correctIdx ?? 0)) {
-      setWrongAttempt(false);
-      setIsCorrect(true);
-      playXpChime();
+      submitCorrectAnswer();
     } else {
       setWrongAttempt(true);
       onWrongAnswer();
@@ -50,20 +56,12 @@ export function QuestMiniGameModal({
     const accepted = (quest.acceptedAnswers ?? []).map((a) => a.trim().toLowerCase());
 
     if (normalized && accepted.some((ans) => normalized === ans || normalized.includes(ans))) {
-      setWrongAttempt(false);
-      setIsCorrect(true);
-      playXpChime();
+      submitCorrectAnswer();
     } else {
       setWrongAttempt(true);
       onWrongAnswer();
       playTone(180, 0.18, 'square', 0.06);
     }
-  };
-
-  const handleClaimAndClose = () => {
-    playMcClick();
-    onCompleteAndClaim(quest.id);
-    onClose();
   };
 
   return (
@@ -175,7 +173,7 @@ export function QuestMiniGameModal({
                     disabled={isCorrect || !typedAnswer.trim()}
                     className={`mc-btn ${!isCorrect && typedAnswer.trim() ? 'mc-btn-gold' : 'opacity-45 cursor-not-allowed'}`}
                   >
-                    Periksa
+                    Kirim
                   </button>
                 </div>
 
@@ -210,14 +208,23 @@ export function QuestMiniGameModal({
           </>
         )}
 
-        {/* Correct Answer Celebration & Claim */}
+        {/* Correct Answer Celebration (XP Already Added!) */}
         {isCorrect && (
           <div className="mt-4 rounded-lg border-2 border-[#4a8a38] bg-[#16291a] p-3.5">
-            <div className="font-pixel mb-1 text-[11px] text-[#80ff20]">🎉 JAWABAN BENAR! (+{quest.xp} XP)</div>
+            <div className="font-pixel mb-1 text-[11px] text-[#80ff20]">
+              🎉 JAWABAN BENAR! +{quest.xp} XP LANGSUNG MASUK!
+            </div>
             <p className="text-[19px] leading-snug text-[#d6f5d3]">{quest.funFact}</p>
             <div className="mt-3 flex justify-end">
-              <button type="button" onClick={handleClaimAndClose} className="mc-btn mc-btn-gold">
-                🎁 Klaim +{quest.xp} XP!
+              <button
+                type="button"
+                onClick={() => {
+                  playMcClick();
+                  onClose();
+                }}
+                className="mc-btn mc-btn-green"
+              >
+                ✅ Lanjut Pertanyaan Lain
               </button>
             </div>
           </div>
