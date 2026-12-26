@@ -1,269 +1,196 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { CHRISTMAS_TRACKS } from '../data/defaults';
-import {
-  ensureAudioCtx,
-  NOTE_FREQ,
-  playLeadPianoBell,
-  playMcClick,
-  playSleighBell,
-  playWarmBass,
-  playWarmChord,
-} from '../utils/audio';
+import { useLocalStorage } from '../hooks/useLocalStorage';
+import type { TrackItem } from '../types';
+import { playMcClick, playXpChime } from '../utils/audio';
 
 interface SongJukeboxPanelProps {
   onNotify: (title: string, desc: string, icon: string) => void;
 }
 
-function formatSec(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s < 10 ? '0' : ''}${s}`;
+function extractYoutubeId(input: string): string | null {
+  const trimmed = input.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    if (url.hostname.includes('youtu.be')) {
+      const id = url.pathname.replace('/', '').slice(0, 11);
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+    const v = url.searchParams.get('v');
+    if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+    const parts = url.pathname.split('/').filter(Boolean);
+    const embedIdx = parts.findIndex((p) => p === 'embed' || p === 'shorts' || p === 'live');
+    if (embedIdx !== -1 && parts[embedIdx + 1]) {
+      const id = parts[embedIdx + 1].slice(0, 11);
+      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export function SongJukeboxPanel({ onNotify }: SongJukeboxPanelProps) {
+  const [tracks, setTracks] = useLocalStorage<TrackItem[]>('mc_christmas_yt_tracks_v1', CHRISTMAS_TRACKS);
   const [trackIdx, setTrackIdx] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [noteStep, setNoteStep] = useState(0);
-  const [volume, setVolume] = useState(55);
-  const [sleighBellsEnabled, setSleighBellsEnabled] = useState(true);
-  const [bars, setBars] = useState<number[]>([20, 35, 50, 30, 45, 25, 40, 20]);
+  const [autoPlay, setAutoPlay] = useState(false);
 
-  const timerRef = useRef<number | null>(null);
-  const volumeRef = useRef(volume);
-  const bellsRef = useRef(sleighBellsEnabled);
-  volumeRef.current = volume;
-  bellsRef.current = sleighBellsEnabled;
+  const [ytUrl, setYtUrl] = useState('');
+  const [ytTitle, setYtTitle] = useState('');
+  const [urlError, setUrlError] = useState('');
 
-  const track = CHRISTMAS_TRACKS[trackIdx];
+  const safeIdx = tracks.length > 0 ? trackIdx % tracks.length : 0;
+  const track = tracks[safeIdx] ?? CHRISTMAS_TRACKS[0];
 
-  const totalSec = track.steps.reduce((sum, s) => sum + s.beats, 0) * (track.tempoMs / 1000);
-  const elapsedSec =
-    track.steps.slice(0, noteStep).reduce((sum, s) => sum + s.beats, 0) * (track.tempoMs / 1000);
-  const progressPct = totalSec > 0 ? Math.min(100, (elapsedSec / totalSec) * 100) : 0;
-
-  useEffect(() => {
-    if (!isPlaying) {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
-      setBars([18, 22, 16, 24, 18, 20, 16, 18]);
-      return;
-    }
-
-    const currentTrack = CHRISTMAS_TRACKS[trackIdx];
-    const safeStep = noteStep >= currentTrack.steps.length ? 0 : noteStep;
-    const step = currentTrack.steps[safeStep];
-    const durMs = step.beats * currentTrack.tempoMs;
-    const durSec = durMs / 1000;
-    const masterGain = volumeRef.current / 100;
-
-    if (masterGain > 0.01) {
-      // 1. Lead Celesta / Acoustic Bell Melody
-      if (step.melody !== 'R' && NOTE_FREQ[step.melody]) {
-        playLeadPianoBell(NOTE_FREQ[step.melody], durSec, masterGain * 0.2);
-      }
-      // 2. Warm Harmony Strings Pad
-      if (step.chord && step.chord.length > 0) {
-        playWarmChord(step.chord, durSec * 2.2, masterGain * 0.075);
-      }
-      // 3. Acoustic Bassline
-      if (step.bass) {
-        playWarmBass(step.bass, durSec * 1.8, masterGain * 0.16);
-      }
-      // 4. Festive Sleigh Bells
-      if (step.bell && bellsRef.current) {
-        playSleighBell(masterGain * 0.055);
-      }
-    }
-
-    setBars(
-      Array.from({ length: 8 }, (_, idx) => {
-        const base = step.melody === 'R' ? 20 : 45 + ((idx * 17 + safeStep * 23) % 50);
-        return Math.min(100, base);
-      })
-    );
-
-    timerRef.current = window.setTimeout(() => {
-      setNoteStep((prev) => (prev + 1 >= currentTrack.steps.length ? 0 : prev + 1));
-    }, durMs);
-
-    return () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
-    };
-  }, [isPlaying, trackIdx, noteStep]);
-
-  const handleTogglePlay = () => {
-    ensureAudioCtx();
-    setIsPlaying((prev) => !prev);
+  const handleSelectTrack = (idx: number) => {
+    playMcClick();
+    const nextIdx = (idx + tracks.length) % tracks.length;
+    setTrackIdx(nextIdx);
+    setAutoPlay(true);
+    onNotify('YouTube Disc Loaded!', tracks[nextIdx].title, '💿');
   };
 
-  const handleSelectTrack = (idx: number, autoPlay: boolean) => {
-    const nextIdx = (idx + CHRISTMAS_TRACKS.length) % CHRISTMAS_TRACKS.length;
-    setTrackIdx(nextIdx);
-    setNoteStep(0);
-    if (autoPlay) {
-      ensureAudioCtx();
-      setIsPlaying(true);
-      onNotify('Music Disc Inserted!', CHRISTMAS_TRACKS[nextIdx].title, '💿');
-    } else {
-      playMcClick();
+  const handleAddYoutube = (e: React.FormEvent) => {
+    e.preventDefault();
+    const id = extractYoutubeId(ytUrl);
+    if (!id) {
+      setUrlError('Link YouTube tidak valid. Contoh: https://www.youtube.com/watch?v=GdZv8-MGEfI');
+      return;
     }
+    setUrlError('');
+    const newTrack: TrackItem = {
+      id: 'yt-' + Date.now(),
+      title: ytTitle.trim() || 'Custom Christmas Vibes',
+      artist: 'YouTube Custom Track',
+      color: '#ff6b6b',
+      youtubeId: id,
+    };
+    setTracks((prev) => [newTrack, ...prev]);
+    setTrackIdx(0);
+    setAutoPlay(true);
+    setYtUrl('');
+    setYtTitle('');
+    playXpChime();
+    onNotify('Lagu YouTube Ditambahkan!', newTrack.title, '🎵');
   };
 
   return (
-    <section role="tabpanel" aria-label="Snowy Jukebox & Acoustic Ensemble">
+    <section role="tabpanel" aria-label="YouTube Christmas Vibes Jukebox">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3.5 border-b-4 border-[#3c4559] pb-4">
         <div>
           <h2 className="font-pixel mb-1.5 text-[clamp(14px,2.2vw,20px)] text-[#ffff55] [text-shadow:2px_2px_0_#2b2b00]">
-            💿 Snowy Jukebox &amp; Acoustic Ensemble
+            💿 Snowy YouTube Christmas Jukebox
           </h2>
           <p className="text-[20px] text-[#c5d4ec]">
-            Audio polifonik dengan melodi celesta, harmoni strings, bass hangat, reverb, &amp; sleigh bells!
+            Putar playlist lagu Natal langsung dari YouTube (Cozy Jazz, Lofi Christmas, &amp; Piano Carols).
           </p>
         </div>
-        <div
-          className={`font-pixel border-[3px] bg-[#141923] px-3 py-2 text-[10px] ${
-            isPlaying ? 'border-[#80ff20] text-[#80ff20]' : 'border-[#4d5870] text-[#a9b9d4]'
-          }`}
+        <a
+          href={`https://www.youtube.com/watch?v=${track.youtubeId}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mc-btn mc-btn-red no-underline"
         >
-          {isPlaying ? '🎵 Playing Ensemble' : '⏸ Jukebox Idle'}
-        </div>
+          ▶ Buka di YouTube ↗
+        </a>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        {/* Jukebox Stage */}
-        <div className="relative flex flex-col items-center border-[3px] border-[#4d5870] bg-[#222836] p-4 text-center shadow-[inset_0_0_0_2px_#141821]">
-          <div
-            className={`pointer-events-none absolute top-3.5 flex gap-4 text-2xl transition-opacity ${
-              isPlaying ? 'opacity-100' : 'opacity-0'
-            }`}
-            aria-hidden="true"
-          >
-            <span className="animate-note text-[#55ffff]">♪</span>
-            <span className="animate-note text-[#ffff55]" style={{ animationDelay: '0.3s' }}>♫</span>
-            <span className="animate-note text-[#ff6b6b]" style={{ animationDelay: '0.6s' }}>♩</span>
-            <span className="animate-note text-[#80ff20]" style={{ animationDelay: '0.9s' }}>♬</span>
-          </div>
-
-          <div
-            className="my-5 flex h-[136px] w-[136px] flex-col items-center justify-center gap-3.5 border-4 border-[#3d2210] shadow-[inset_0_0_0_4px_#945c37]"
-            style={{
-              background: 'repeating-linear-gradient(90deg, #784829, #784829 16px, #633a1f 16px, #633a1f 32px)',
-            }}
-          >
-            <div className="grid h-4 w-[90px] place-items-center border-2 border-[#442712] bg-[#141414]">
-              <div
-                className={`grid h-11 w-11 -translate-y-3.5 place-items-center rounded-full border-[3px] border-[#111] ${
-                  isPlaying ? 'animate-disc' : ''
-                }`}
-                style={{ background: 'radial-gradient(circle, #222 0 14px, #3b3b3b 15px 22px)' }}
-              >
-                <div className="h-4 w-4 rounded-full" style={{ backgroundColor: track.color }} />
-              </div>
-            </div>
-            <div className="h-10 w-[72px] border-[3px] border-[#2b180b] bg-[#472814]" />
-          </div>
-
-          {/* Live Spectrum Visualizer */}
-          <div className="mb-3 flex h-8 items-end gap-1.5" aria-hidden="true">
-            {bars.map((h, i) => (
-              <span
-                key={i}
-                className="w-2.5 transition-all duration-150"
-                style={{
-                  height: `${h}%`,
-                  backgroundColor: isPlaying ? track.color : '#4d5870',
-                }}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* Left: Embedded YouTube Player */}
+        <div className="flex flex-col items-center rounded-lg border-[3px] border-[#4d5870] bg-[#222836] p-4 text-center shadow-[inset_0_0_0_2px_#141821]">
+          <div className="mb-3 w-full overflow-hidden rounded-lg border-4 border-[#3d2210] bg-black shadow-lg">
+            <div className="aspect-video w-full">
+              <iframe
+                key={`${track.youtubeId}-${autoPlay}`}
+                className="h-full w-full"
+                src={`https://www.youtube.com/embed/${track.youtubeId}?autoplay=${autoPlay ? 1 : 0}&rel=0`}
+                title={track.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
               />
-            ))}
+            </div>
           </div>
 
-          <div className="mb-3.5">
-            <div className="font-pixel mb-1.5 text-[9px] text-[#ffaa00]">NOW PLAYING</div>
-            <div className="font-pixel mb-1 text-[13px] text-white">{track.title}</div>
+          <div className="mb-3">
+            <div className="font-pixel mb-1 text-[9px] text-[#ffaa00]">YOUTUBE CHRISTMAS VIBES</div>
+            <div className="font-pixel mb-1 text-[12px] leading-relaxed text-white">{track.title}</div>
             <div className="text-[19px] text-[#b4c4de]">{track.artist}</div>
           </div>
 
-          <div className="mb-3.5 w-full">
-            <div className="h-3.5 w-full overflow-hidden border-2 border-[#3d3d3d] bg-[#111111]">
-              <div
-                className="h-full transition-all duration-200"
-                style={{
-                  width: `${progressPct}%`,
-                  background: 'linear-gradient(180deg, #aaff55 0%, #80ff20 60%, #44aa11 100%)',
-                }}
-              />
-            </div>
-            <div className="mt-1 flex justify-between text-[17px] text-[#a9b9d4]">
-              <span>{formatSec(elapsedSec)}</span>
-              <span>{formatSec(totalSec)}</span>
-            </div>
-          </div>
-
-          <div className="mb-3.5 flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => handleSelectTrack(trackIdx - 1, isPlaying)} className="mc-btn">
-              ⏮ Prev
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={() => handleSelectTrack(safeIdx - 1)} className="mc-btn">
+              ⏮ Prev Disc
             </button>
-            <button type="button" onClick={handleTogglePlay} className="mc-btn mc-btn-red">
-              {isPlaying ? '⏸ Pause' : '▶ Play'}
+            <button type="button" onClick={() => handleSelectTrack(safeIdx + 1)} className="mc-btn mc-btn-gold">
+              Next Disc ⏭
             </button>
-            <button type="button" onClick={() => handleSelectTrack(trackIdx + 1, isPlaying)} className="mc-btn">
-              Next ⏭
-            </button>
-          </div>
-
-          <div className="flex w-full flex-wrap items-center justify-center gap-4 text-[18px]">
-            <div className="flex items-center gap-2">
-              <label htmlFor="volume-slider">🔊 Volume</label>
-              <input
-                id="volume-slider"
-                type="range"
-                min={0}
-                max={100}
-                value={volume}
-                onChange={(e) => setVolume(Number(e.target.value))}
-                className="cursor-pointer accent-[#80ff20]"
-              />
-            </div>
-            <label className="flex cursor-pointer items-center gap-1.5 text-[18px] text-[#dce8ff]">
-              <input
-                type="checkbox"
-                checked={sleighBellsEnabled}
-                onChange={(e) => setSleighBellsEnabled(e.target.checked)}
-                className="h-4 w-4 accent-[#ffaa00]"
-              />
-              🔔 Sleigh Bells
-            </label>
           </div>
         </div>
 
-        {/* Disc Inventory */}
-        <div className="border-[3px] border-[#4d5870] bg-[#222836] p-4 shadow-[inset_0_0_0_2px_#141821]">
-          <h3 className="font-pixel mb-3 text-[12px] text-white">Music Discs ({CHRISTMAS_TRACKS.length} Tracks)</h3>
-          <div className="flex flex-col gap-2.5">
-            {CHRISTMAS_TRACKS.map((t, idx) => {
-              const active = idx === trackIdx;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleSelectTrack(idx, true)}
-                  className={`flex cursor-pointer items-center gap-3 border-[3px] px-3 py-2.5 text-left text-white transition-colors ${
-                    active
-                      ? 'border-[#80ff20] bg-[#1d2d22]'
-                      : 'border-[#3c465c] bg-[#171c27] hover:border-[#ffaa00] hover:bg-[#202736]'
-                  }`}
-                >
-                  <div className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border-[3px] border-black bg-[#222]">
-                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: t.color }} />
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-pixel mb-1 text-[10px]">{t.title}</div>
-                    <div className="text-[18px] text-[#aebcd4]">{t.artist}</div>
-                  </div>
-                  <span>{active && isPlaying ? '🔊' : '▶'}</span>
-                </button>
-              );
-            })}
+        {/* Right: Disc Playlist & Add Custom YouTube URL */}
+        <div className="flex flex-col gap-4 rounded-lg border-[3px] border-[#4d5870] bg-[#222836] p-4 shadow-[inset_0_0_0_2px_#141821]">
+          <div>
+            <h3 className="font-pixel mb-3 text-[12px] text-white">YouTube Christmas Playlist ({tracks.length})</h3>
+            <div className="flex max-h-[290px] flex-col gap-2.5 overflow-y-auto pr-1">
+              {tracks.map((t, idx) => {
+                const active = idx === safeIdx;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => handleSelectTrack(idx)}
+                    className={`flex cursor-pointer items-center gap-3 rounded-md border-[3px] px-3 py-2.5 text-left text-white transition-colors ${
+                      active
+                        ? 'border-[#80ff20] bg-[#1d2d22]'
+                        : 'border-[#3c465c] bg-[#171c27] hover:border-[#ffaa00] hover:bg-[#202736]'
+                    }`}
+                  >
+                    <div className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border-[3px] border-black bg-[#222]">
+                      <div className="h-3 w-3 rounded-full" style={{ backgroundColor: t.color }} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-pixel mb-1 truncate text-[10px]">{t.title}</div>
+                      <div className="truncate text-[18px] text-[#aebcd4]">{t.artist}</div>
+                    </div>
+                    <span>{active ? '🔊' : '▶'}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          {/* Add Custom YouTube URL */}
+          <form onSubmit={handleAddYoutube} className="border-t-2 border-[#364054] pt-3">
+            <h4 className="font-pixel mb-2 text-[10px] text-[#66e6ff]">+ Tambah Lagu YouTube Sendiri</h4>
+            <div className="flex flex-col gap-2">
+              <input
+                type="text"
+                value={ytUrl}
+                onChange={(e) => {
+                  setYtUrl(e.target.value);
+                  setUrlError('');
+                }}
+                placeholder="Paste link YouTube (cth: https://www.youtube.com/watch?v=...)"
+                required
+                className="w-full rounded-md border-2 border-[#5a6680] bg-[#10141d] px-3 py-1.5 text-[19px] text-white outline-none focus:border-[#55ffff]"
+              />
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={ytTitle}
+                  onChange={(e) => setYtTitle(e.target.value)}
+                  placeholder="Judul lagu (opsional)"
+                  maxLength={60}
+                  className="min-w-[160px] flex-1 rounded-md border-2 border-[#5a6680] bg-[#10141d] px-3 py-1.5 text-[19px] text-white outline-none focus:border-[#55ffff]"
+                />
+                <button type="submit" className="mc-btn mc-btn-green mc-btn-xs">
+                  + Tambah
+                </button>
+              </div>
+              {urlError && <p className="text-[17px] text-[#ff9999]">{urlError}</p>}
+            </div>
+          </form>
         </div>
       </div>
     </section>

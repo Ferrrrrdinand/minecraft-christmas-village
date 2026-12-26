@@ -42,21 +42,12 @@ export interface BucketItem {
   claimed: boolean;
 }
 
-export interface TrackStep {
-  melody: string;
-  beats: number;
-  chord?: string[];
-  bass?: string;
-  bell?: boolean;
-}
-
 export interface TrackItem {
   id: string;
   title: string;
   artist: string;
   color: string;
-  tempoMs: number;
-  steps: TrackStep[];
+  youtubeId: string;
 }
 
 export interface AdvancementState {
